@@ -1,0 +1,16 @@
+{
+  "Dreamcadian": {
+    "devFund": "0xREPLACE_ME",
+    "treasury": "0xREPLACE_ME",
+    "minter": "0xREPLACE_ME",
+    "finalOwner": "0xREPLACE_ME"
+  },
+  "FullEconomy": {
+    "treasury": "0xREPLACE_ME",
+    "airdropDistributor": "0xREPLACE_ME",
+    "merchantPool": "0xREPLACE_ME",
+    "earningContract": "0xREPLACE_ME",
+    "oracle": "0xREPLACE_ME",
+    "finalOwner": "0xREPLACE_ME"
+  }
+}

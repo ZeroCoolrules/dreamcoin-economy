@@ -1,0 +1,293 @@
+
+Version
+=======
+> solidity-coverage: v0.8.17
+
+Instrumenting for coverage...
+=============================
+
+> CupidCoin.sol
+> DreamCoin.sol
+> ForgeCoin.sol
+> GuardCoin.sol
+> SparkCoin.sol
+> StakingVault.sol
+> test/CupidCoinTargets.sol
+> test/DreamMocks.sol
+> test/GuardCollateralMockERC20.sol
+> test/GuardFalseReturnERC20.sol
+> test/GuardMockAggregatorV3.sol
+> test/RouterMockERC20.sol
+> test/StakingVaultMockERC20.sol
+> TokenEconomyRouter.sol
+
+Compilation:
+============
+
+Compiled 50 Solidity files successfully (evm target: cancun).
+
+Network Info
+============
+> HardhatEVM: v2.29.1
+> network:    hardhat
+
+
+
+  CupidCoin
+    Deployment / tokenomics
+      ✔ mints exactly MAX_SUPPLY split across treasury/community/airdrop at deploy (143ms)
+      ✔ reverts on zero-address treasury or airdrop distributor (57ms)
+    CC-01 — staking rewards paid from a fixed rewardPool, never minted
+      ✔ claimRewards() never increases totalSupply (rewards come from _transfer, not _mint) (49ms)
+      ✔ decrements rewardPool by exactly the amount paid out (52ms)
+    CC-01b — reward pool depletion behavior (separate, cleaner scenario)
+      ✔ first claim drains the pool to 0, second claim then reverts with 'reward pool depleted' (71ms)
+      ✔ CC-08 (was UNRESOLVED, now fixed): unstake() returns the FULL principal even after the reward pool is drained (77ms)
+    CC-02 — ERC20Votes is the sole delegation system; custom partial delegation removed
+      ✔ the old partial-delegation API (delegate(address,uint256), removeDelegation, delegatedAmounts) no longer exists on the ABI (71ms)
+      ✔ an account's own balance does NOT count toward getVotes()/getVotingPower() until it self-delegates (47ms)
+      ✔ delegating to a third party moves voting power to the delegatee, not the delegator
+      ✔ getVotingPower includes both delegated-in votes and the account's own stake (55ms)
+    CC-03 — quorum scales with supply and is bounded [1%, 50%]
+      ✔ setQuorumBps reverts outside the [MIN_QUORUM_BPS, MAX_QUORUM_BPS] bounds
+      ✔ only the owner can change quorumBps
+      ✔ quorumVotes() rises when quorumBps is increased, and is never below the fixed floor (185ms)
+      ✔ execute() reverts with 'Quorum not reached' when forVotes clears majority but not quorum (183ms)
+    CC-04 — execute() only calls allowlisted contract targets
+      ✔ propose() reverts if a target is an EOA (no code)
+      ✔ propose() reverts if a contract target is not on the allowlist
+      ✔ only the owner can update the allowlist
+      ✔ execute() re-checks the allowlist at execution time and reverts if the target was de-allowlisted after propose() (261ms)
+    CC-05/06 — proposal action arrays are bounded and length-matched
+      ✔ propose() reverts with too many actions (> MAX_PROPOSAL_ACTIONS) (43ms)
+      ✔ propose() reverts with zero actions
+      ✔ propose() reverts on mismatched array lengths
+    CC-07 — ETH sent to the contract can be recovered by the owner
+      ✔ owner can withdraw ETH accidentally sent to the contract
+      ✔ non-owner cannot withdraw ETH
+      ✔ reverts if there is no ETH balance to withdraw
+    Happy path
+      ✔ transfer applies the 0.5% burn as before
+      ✔ full stake -> accrue -> claimRewards -> unstake lifecycle works (69ms)
+      ✔ full governance lifecycle: propose -> vote -> wait -> execute succeeds against an allowlisted target (194ms)
+      ✔ proposal below threshold cannot be created
+    Invariants
+      ✔ totalSupply never exceeds MAX_SUPPLY and never increases after deploy across many stake/claim/transfer cycles (418ms)
+      ✔ rewardPool never goes negative and never exceeds its initial allocation (114ms)
+      ✔ a staker cannot claim the same accrued reward twice in a row (two claims mined in the same block: second gets nothing) (72ms)
+      ✔ total staked equals the sum of individual stake amounts (60ms)
+
+  DreamCoin
+    Happy path
+      ✔ deploys with correct pre-mine, name/symbol, and initial state (59ms)
+      ✔ allows an authorized minter to mine(), lock rewards, and the miner to claim after 30 days (57ms)
+      ✔ dev fund receives its share as a locked tranche and can claim it
+      ✔ applies auto-burn of 1% on ordinary transfers
+      ✔ halves the block reward every HALVING_INTERVAL blocks mined
+    DC-01 — unbounded mint past MAX_SUPPLY via locked rewards
+      ✔ reserves pendingLockedRewards against MAX_SUPPLY so mine() cannot promise more than the cap (91ms)
+      ✔ caps the minted reward at the remaining headroom net of pendingLockedRewards, never exceeding MAX_SUPPLY even after claims
+      ✔ reverts mine() once totalSupply()+pendingLockedRewards has reached MAX_SUPPLY
+    DC-02 — renounceMinterRights() actually disables minting forever
+      ✔ blocks further mine() calls and addMinter() calls after renouncement (50ms)
+      ✔ cannot be renounced twice and clears the owner's own minter flag
+      ✔ only owner can call renounceMinterRights()
+    DC-03 — mine() no longer overwrites in-flight tranches' unlock time
+      ✔ a later mine() call does not push back the maturity of an earlier still-locked tranche (74ms)
+      ✔ rewardUnlockTime() reflects the earliest pending tranche, and claiming twice with nothing matured reverts
+    DC-04 — anti-whale check uses pre-transfer projected balance
+      ✔ reverts a transfer that would push the recipient over the max-wallet cap, without partially mutating state
+      ✔ excluded addresses (treasury/minters) are not subject to the max-wallet cap
+    DC-05 — dev fund share is locked on the same schedule as miner rewards
+      ✔ dev fund cannot claim its share before the 30-day lock matures
+    Invariants
+      ✔ totalSupply() + pendingLockedRewards never exceeds MAX_SUPPLY across many mine/claim cycles (310ms)
+      ✔ no address can claim the same locked tranche twice
+      ✔ totalBurned is monotonically non-decreasing and matches sum of per-transfer burns
+
+  ForgeCoin
+    Deployment
+      ✔ mints 5% to treasury and 45% to itself, leaves 50% for earning (48ms)
+      ✔ authorizes the treasury and the initial earning contract
+    FC-01 — unchecked ERC20 return in claimConversion()
+      ✔ reverts claimConversion() instead of marking the request fulfilled when the DREAM transfer returns false (81ms)
+      ✔ succeeds once the token behaves correctly again, and the user actually receives DREAM
+    FC-02 — unbounded conversion queue / swap-and-pop index shifting
+      ✔ removes a claimed entry via swap-and-pop and shrinks the queue length
+      ✔ lets the caller claim the shifted request using its NEW index after a swap-and-pop
+      ✔ never runs out of gas / stays bounded: getPendingConversions works after many request+claim cycles (104ms)
+    FC-03 — leaderless guilds via leaveGuild()
+      ✔ reverts if the leader tries to leaveGuild() while other members remain (64ms)
+      ✔ auto-disbands the guild when the leader is the LAST remaining member
+      ✔ allows the leader to leave after transferring leadership to a current member (77ms)
+      ✔ disbandGuild() marks the guild inactive immediately, but the leader-lock in leaveGuild() is keyed off totalMembers, not active — so the leader still can't leaveGuild() until other members are gone (43ms)
+    FC-04 — multiplicative stacking of bonuses
+      ✔ clamps total reward to MAX_MULTIPLIER (5x) of the pre-bonus base reward even when other bonuses stack on top of a 5x season
+      ✔ does not clamp reward when no season/bonus stacking pushes it past MAX_MULTIPLIER
+    FC-05 — guild creation burn has no refund path (documented, not a code fix)
+      ✔ burns GUILD_CREATION_COST FORGE on createGuild() and never mints it back on disbandGuild() or leaveGuild()
+    Happy path
+      ✔ earn -> join guild -> request conversion -> wait lock -> claim DREAM, end to end (75ms)
+    Invariants
+      ✔ totalSupply never exceeds MAX_SUPPLY across many rewardActivity calls (202ms)
+      ✔ userStats.totalEarned is monotonically non-decreasing per user (58ms)
+      ✔ a conversion request can never be claimed twice (swap-and-pop removal prevents double-claim)
+      ✔ conversion queue length only ever shrinks on claim, never grows unbounded from claimed tombstones (42ms)
+
+  GuardCoin (GC-01..GC-07)
+    GC-01 — rebase share/token conversion is consistent across balanceOf, transfer, mint, burn
+      ✔ balances stay internally consistent after a rebase (distributeYield) through a transfer (123ms)
+      ✔ requestRedemption burns exactly the requested display-token amount post-rebase (50ms)
+    GC-02 — depositToInsuranceFund requires real transfer and authorized caller
+      ✔ reverts when called by an unauthorized address
+      ✔ treasury deposit actually moves GUARD tokens and increments insuranceFundBalance by the exact amount
+      ✔ reverts if the caller has not approved GuardCoin to pull the tokens
+    GC-03 — insurance payout accumulator cannot be retroactively claimed by new buyers
+      ✔ a holder who buys in AFTER a payout round accrues nothing for that round
+      ✔ claimPayouts pays exactly the settled amount, zeroes it, and cannot be claimed twice (48ms)
+      ✔ settling on transfer preserves a seller's already-earned rewards even after their shares drop to zero
+    GC-04 — token transfers use SafeERC20 and revert loudly on a false return
+      ✔ bond() reverts (does not silently succeed) when the collateral token returns false from transferFrom
+      ✔ happy-path collateral transfer (well-behaved ERC20) still succeeds via safeTransferFrom
+    GC-05 — collateral is valued via Chainlink-compatible oracle with staleness checks
+      ✔ computes GUARD minted using the real oracle price, not a fake 1:1 passthrough
+      ✔ reverts with a stale price when the feed hasn't updated within the staleness window
+      ✔ reverts on a non-positive oracle answer
+      ✔ addCollateralAsset requires a non-zero price feed argument (new required param)
+    GC-06 — circuit breaker requires multi-oracle agreement, with a timelocked override backstop
+      ✔ reverts when a non-oracle address submits a price
+      ✔ a single oracle vote does NOT trip the breaker once the threshold is raised above 1
+      ✔ circuit breaker trips once `oracleThreshold` distinct oracles agree within the vote window (40ms)
+      ✔ an oracle cannot vote twice in the same round to fake consensus
+      ✔ owner emergency override is timelocked: cannot execute before OVERRIDE_TIMELOCK elapses (39ms)
+    GC-07 — removeCollateralAsset shrinks the array via swap-and-pop
+      ✔ array length decreases and the removed asset is no longer valid collateral (98ms)
+    Happy path — bond, transfer, redeem, yield, insurance payout
+      ✔ full lifecycle: bond -> transfer -> requestRedemption -> wait lock -> claimRedemption (61ms)
+      ✔ distributeYield increases every holder's display balance proportionally without breaking totalSupply accounting (46ms)
+      ✔ insurance payout end to end: distribute -> settle -> claim, treasury funds the payout
+    Invariants
+      ✔ sum of individual balances tracks totalSupply within rounding dust across bonds/transfers/rebases (68ms)
+      ✔ reward-per-share accumulator never decreases
+      ✔ nobody can claim insurance payouts twice for the same accrued amount
+      ✔ GC-08: totalSupply never exceeds MAX_SUPPLY — bond() pays from the treasury allocation, no post-genesis mint (222ms)
+      ✔ GC-08: bond() reverts once the treasury bonding allowance is revoked (cannot fall back to minting)
+
+  SparkCoin
+    Happy path
+      ✔ deploys with the correct distribution across treasury and merchant pool (56ms)
+      ✔ charges the base fee on an ordinary transfer between two regular users, with cashback returned
+      ✔ registers a merchant, upgrades tiers by volume, and pays boosted merchant rewards (42ms)
+      ✔ batchTransfer sends correct net amounts to all recipients with a single fee application per leg (46ms)
+      ✔ subscriptions can be created and processed by the subscriber themselves (41ms)
+    SC-01 — batchTransfer() no longer double-charges the fee
+      ✔ deducts the fee exactly once per recipient leg (sender's total debit matches gross amounts, not gross+extra fee) (45ms)
+      ✔ recipients receive amount - fee exactly, not amount - 2*fee (43ms)
+    SC-02 — fee-settlement legs cannot re-trigger fee computation
+      ✔ the treasury fee leg, cashback leg, and merchant-reward leg inside _processFeeDistribution move exact amounts with no fee-on-fee shaving
+      ✔ a merchant receiving a transfer does not cause the merchant-reward leg to itself be fee-taxed
+    SC-03 — processSubscription() access control
+      ✔ reverts when called by an unrelated third party
+      ✔ allows the merchant on the subscription to process it (42ms)
+      ✔ allows an owner-authorized keeper to process it, but not a non-authorized address (79ms)
+      ✔ only owner can authorize/revoke keepers
+    SC-04 — registerMerchant() can no longer instant-claim a high tier
+      ✔ reverts registerMerchant(1), registerMerchant(2), and registerMerchant(3)
+      ✔ registerMerchant(0) succeeds and starts at tier 0 with 1x multiplier
+      ✔ upgradeMerchantTier() still enforces the on-chain volume requirement
+      ✔ only owner can call verifyMerchantTier() to grant a tier without volume
+    SC-05 — batchTransfer() has nonReentrant protection
+      ✔ batchTransfer succeeds normally (guard does not block legitimate single calls)
+      ✔ rejects mismatched array lengths and oversized batches
+      - PoC reentrant attacker call blocked by nonReentrant
+    SC-06 — subscription fee is explicit and evented, not silently double-hooked
+      ✔ emits SubscriptionFeeCharged with the correct gross/fee/net split and pays the merchant the net amount (52ms)
+      ✔ an unregistered recipient (no merchant-reward leg) receives strictly less than the gross amount — fee genuinely deducted once, not silently absorbed twice nor zero'd out
+    Invariants
+      ✔ totalSupply never exceeds MAX_SUPPLY and stays constant across transfers/batch/subscriptions (no unbacked minting) (95ms)
+      ✔ no subscription can be processed more than its maxPayments times (94ms)
+      ✔ sum of all balances always equals totalSupply (no value created or destroyed by fee routing) (74ms)
+
+  StakingVault
+    SV-01 — userTotalStaked is a nested (stakeToken => user => amount) mapping
+      ✔ compiles/exposes the two-key public getter and tracks totals correctly across stake/unstake (156ms)
+    SV-02 — per-token reward debt (no averaging, no backdated over-payout)
+      ✔ pays two active reward tokens proportional to their own rates, not an average (64ms)
+      ✔ does NOT retroactively pay a newly-created stake for reward accrued before it existed (45ms)
+    SV-03 — auto-compound is solvency-checked against rewardReserves
+      ✔ reverts the compound (and the whole claim) if the reward reserve can't cover it (86ms)
+      ✔ on success, compounds without inflating the vault's real token balance beyond what it holds (45ms)
+    SV-04 — unstake() prunes the emptied slot via swap-and-pop
+      ✔ shrinks the stakes array and preserves the moved stake's data/debt (142ms)
+      ✔ does not accumulate empty slots across many stake/unstake cycles (348ms)
+    SV-05 — claims are gated on rewardReserves, deposits require a registered token
+      ✔ depositRewards rejects tokens that were never registered via addRewardToken
+      ✔ reverts a claim when the reserve cannot cover the pending payout, and succeeds once funded (119ms)
+    Happy path
+      ✔ stake -> accrue -> claim -> unstake works end to end with no lock (flexible tier) (116ms)
+      ✔ applies an early-withdrawal penalty for a locked tier withdrawn before lockEnd, and none once matured (126ms)
+      ✔ claimAllRewards sweeps every active pool/stake for the caller (102ms)
+    Invariants
+      ✔ sum of active stake amounts always equals pool.totalStaked after a mixed sequence of stakes/unstakes (254ms)
+      ✔ a reward accumulator (accRewardPerShare) never decreases over time (94ms)
+      ✔ nobody can claim the same accrued reward twice back-to-back (100ms)
+      ✔ solvency: vault's real reward-token balance never falls below its outstanding rewardReserves ledger (257ms)
+
+  TokenEconomyRouter
+    TR-01 — per-token protocol fee accrual (was a single shared global counter)
+      ✔ does not let collectProtocolFees(tokenA) pay out fees actually accrued in tokenB (325ms)
+      ✔ Swap event reports this swap's own protocol fee, not a global running total (136ms)
+    TR-02 — canonical pool-pair ordering across all pool-touching functions
+      ✔ addLiquidity with the pair reversed still lands in the SAME pool created via createPool (98ms)
+      ✔ removeLiquidity with the pair reversed still returns the caller's real, single-pool share (103ms)
+      ✔ getPoolInfo/getLPBalance/getPrice are order-independent (symmetric) for the same pair (79ms)
+      ✔ swapping via a reversed path still executes against the real pool (153ms)
+    TR-03 — manipulation-resistant TWAP (time-weighted, not same-block-flooded)
+      ✔ multiple swaps within the SAME block do not move the TWAP (zero elapsed time = zero weight) (357ms)
+      ✔ getTWAP reflects real elapsed time once snapshots are far enough apart (222ms)
+      ✔ getTWAP returns 0 when fewer than 2 snapshots exist (not enough data for a real average) (72ms)
+    TR-04 — bounded price history ring buffer (was an unbounded array)
+      ✔ priceHistoryCount never exceeds PRICE_HISTORY_LENGTH even after many spaced-out swaps (791ms)
+    TR-05 — emergencyWithdraw requires pause and cannot touch pool tokens
+      ✔ reverts when the contract is NOT paused, even for a non-pool token
+      ✔ reverts for a registered pool token even while paused (cannot drain live LP reserves) (107ms)
+      ✔ succeeds for a genuinely stray (non-pool) token while paused, and emits EmergencyWithdraw (38ms)
+      ✔ only the owner can call emergencyWithdraw
+    Happy path — normal LP + swap + collect lifecycle still works end to end
+      ✔ create pool, add liquidity, swap both directions, remove liquidity, collect fees (244ms)
+      ✔ integration: multi-hop route X -> Y -> Z through two pools via the router (308ms)
+    Invariants
+      ✔ pool reserves in the router equal the actual on-chain token balances held by the router (X/Y pool only) (425ms)
+      ✔ sum of two LPs' proportional claims never exceeds the pool's actual reserves (140ms)
+      ✔ nobody can remove more liquidity than they were credited (double-claim style attempt reverts) (124ms)
+      ✔ accruedProtocolFees for a token never exceeds what the router actually holds of that token (263ms)
+
+
+  158 passing (13s)
+  1 pending
+
+-------------------------------|----------|----------|----------|----------|----------------|
+File                           |  % Stmts | % Branch |  % Funcs |  % Lines |Uncovered Lines |
+-------------------------------|----------|----------|----------|----------|----------------|
+ contracts/                    |    85.84 |    53.43 |    72.93 |    85.59 |                |
+  CupidCoin.sol                |    90.55 |    69.49 |    82.61 |    91.36 |... 422,516,520 |
+  DreamCoin.sol                |     86.3 |    61.43 |    68.75 |    82.88 |... 356,357,361 |
+  ForgeCoin.sol                |     92.5 |    49.23 |       76 |    87.85 |... 620,624,628 |
+  GuardCoin.sol                |    81.37 |     48.8 |    70.27 |    82.87 |... 783,788,789 |
+  SparkCoin.sol                |    84.31 |    56.48 |       75 |    85.07 |... 530,531,532 |
+  StakingVault.sol             |    83.12 |    42.03 |    54.84 |    82.35 |... 650,654,658 |
+  TokenEconomyRouter.sol       |    85.03 |    54.02 |    86.21 |    86.78 |... 718,726,747 |
+ contracts/test/               |      100 |      100 |    90.48 |    92.31 |                |
+  CupidCoinTargets.sol         |      100 |      100 |       50 |       50 |             14 |
+  DreamMocks.sol               |      100 |      100 |      100 |      100 |                |
+  GuardCollateralMockERC20.sol |      100 |      100 |      100 |      100 |                |
+  GuardFalseReturnERC20.sol    |      100 |      100 |      100 |      100 |                |
+  GuardMockAggregatorV3.sol    |      100 |      100 |       80 |       90 |             31 |
+  RouterMockERC20.sol          |      100 |      100 |      100 |      100 |                |
+  StakingVaultMockERC20.sol    |      100 |      100 |      100 |      100 |                |
+-------------------------------|----------|----------|----------|----------|----------------|
+All files                      |    86.06 |    53.53 |    74.75 |    85.73 |                |
+-------------------------------|----------|----------|----------|----------|----------------|
+
+> Istanbul reports written to ./coverage/ and ./coverage.json
+exit 0
