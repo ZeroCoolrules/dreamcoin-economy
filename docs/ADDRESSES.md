@@ -24,6 +24,22 @@ Token metadata (once deployed): name `Dreamcadian`, symbol `DCDN`, decimals `18`
 
 ## Base Sepolia testnet (chainId 84532)
 
+### v2 (current test DCDN), deployed 2026-12-07, DC-06 Ownable2Step + DC-07 bytecode
+
+| Role / contract | Address / tx | Notes |
+|---|---|---|
+| **Dreamcadian (DCDN) v2** | [`0xc74708521D7c6155c0a79c7786D9faB47283341d`](https://sepolia.basescan.org/address/0xc74708521D7c6155c0a79c7786D9faB47283341d#code) | verified: Basescan + Sourcify exact_match. Journal `ignition/deployments/dcdn-v2-baseSepolia/`, params `ignition/parameters/baseSepolia-v2.json` |
+| Deploy tx | `0x8195d1d8312fc4b61343fcd5fa8497188d5c7284a81c90ad65e18e9524ebd0e4` | block 68,675,740 |
+| `addMinter` tx | `0x5008ea6609b45c9f52a9d45eb123074dc5a67b3302cc9034a056aa690af09f7a` | block 68,675,746, minter `0x0Ec2…653C` |
+| `transferOwnership` (nominate Safe) tx | `0x13625de88afa9dbcc0797fe496f2c2e06ff8ad24fa56d865ace83343bf81abcf` | block 68,675,753. pendingOwner = Safe `0xd8cb95124fbc5611Ad834ac3efDff85048FA0724` until it calls `acceptOwnership()` |
+| Exempt owner's Base Account | `0xa1848a407c8d7e303a46f8cb5d70072075c7e89507c2f356cb685f565b323653` | `0xd76d7e9bd2537b140183ca34a08c25ba1ac0f598` |
+| Pre-mine treasury -> Base Account | `0xf173ebb28af7273e5e6dbe1fb6517e985826930225d0376960a9a35989616555` | block 68,675,827. 2,100,000 sent, 2,079,000 received (1% burn) |
+| Remove deployer exemption | `0x330427a1b95f6c08284798594eb0fc19472b1914380f6617bbc2084d210d7674` | deployer no longer excluded |
+
+v1 below (`0x0602…Bd66`) is superseded: kept for history, do not use.
+
+### v1 (superseded)
+
 > Testnet only. **Testnet DCDN has no value.** This deployment is the **pre-DC-06/DC-07 bytecode** (1-step Ownable,
 > O(n) `mine()` gas). A redeploy with `DreamcadianSecured` is needed to test the production admin model.
 
