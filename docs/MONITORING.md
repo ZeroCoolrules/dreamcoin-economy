@@ -11,7 +11,7 @@ Companion to `docs/PRIVILEGED-FUNCTIONS.md`. Response playbooks live in `docs/IN
 | **Launch (DCDN-first)** | DreamCoin (DCDN) on Base (chain 8453), TimelockController, Gnosis Safe, any VestingWallet holding DCDN | **Must be live before DCDN launch** |
 | Later | CupidCoin, SparkCoin, ForgeCoin, GuardCoin, StakingVault, TokenEconomyRouter | Enable each section when that contract deploys |
 
-Known addresses: Base Sepolia DCDN `0x0602074976325a455BA3Fc53fD43294C5a3ABd66` (staging monitors). Mainnet addresses: TBD — fill from `ignition/deployments/chain-8453/deployed_addresses.json` after deploy.
+Known addresses: Base Sepolia DCDN v2 `0xc74708521D7c6155c0a79c7786D9faB47283341d` (staging monitors; v1 `0x0602…Bd66` retired 2026-12-07). Mainnet addresses: TBD — fill from `ignition/deployments/chain-8453/deployed_addresses.json` after deploy.
 
 ## How the hashes were produced
 

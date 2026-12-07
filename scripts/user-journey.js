@@ -22,7 +22,7 @@ const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
 const E18 = 10n ** 18n;
 const LOCK = 30n * 24n * 3600n + 1n;
-const SEPOLIA_DCDN = "0x0602074976325a455BA3Fc53fD43294C5a3ABd66";
+const SEPOLIA_DCDN = "0xc74708521D7c6155c0a79c7786D9faB47283341d"; // v2 (2026-12-07). v1 0x0602…Bd66 retired.
 const ROOT = path.join(__dirname, "..");
 const fmt = (w) => `${ethers.formatUnits(w, 18)} DCDN`;
 const log = (...a) => console.log(...a);

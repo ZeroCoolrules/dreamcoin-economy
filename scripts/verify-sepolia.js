@@ -1,4 +1,6 @@
-// Verify the Base Sepolia DCDN deployment (0x0602074976325a455BA3Fc53fD43294C5a3ABd66) on Basescan.
+// Verify the RETIRED v1 Base Sepolia DCDN (0x0602074976325a455BA3Fc53fD43294C5a3ABd66) on Basescan.
+// v1 is already verified; v2 (0xc747…341d, deployment-id dcdn-v2-baseSepolia) was verified on 2026-12-07
+// with `npx hardhat verify` + Sourcify v2. Kept for history.
 //
 //   BASESCAN_API_KEY=... npx hardhat run scripts/verify-sepolia.js --network baseSepolia
 //   (npm run verify:sepolia)
