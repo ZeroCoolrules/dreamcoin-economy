@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 moved ReentrancyGuard to utils/
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 moved ReentrancyGuard to utils/
 
 /**
  * @title SparkCoin (SPARK)
@@ -62,6 +62,8 @@ contract SparkCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
     uint256 public constant DENOMINATOR = 10000;
 
     // Volume tiers for fee reduction (30-day rolling window)
+    // SH-04 (SOLHINT-TRIAGE.md): public getter name is ABI; not renamed pre-audit
+    // solhint-disable-next-line var-name-mixedcase
     uint256[] public VOLUME_TIERS = [
         0,
         10000 * 10**18,    // $10k
@@ -69,7 +71,9 @@ contract SparkCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
         1000000 * 10**18,  // $1M
         10000000 * 10**18  // $10M
     ];
-    uint256[] public FEE_REDUCTIONS = [0, 25, 50, 75, 90]; // % reduction
+    // SH-04 (SOLHINT-TRIAGE.md)
+    // solhint-disable-next-line var-name-mixedcase
+    uint256[] public FEE_REDUCTIONS =[0, 25, 50, 75, 90]; // % reduction
 
     // ============ Merchant System ============
     struct Merchant {
@@ -85,6 +89,8 @@ contract SparkCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
     mapping(address => uint256) public userVolumeTimestamp;
 
     // Tier volume requirements (index = tier)
+    // SH-04 (SOLHINT-TRIAGE.md)
+    // solhint-disable-next-line var-name-mixedcase
     uint256[4] public TIER_VOLUME_REQUIREMENTS = [
         0,
         10000 * 10**18,    // Silver
@@ -225,6 +231,8 @@ contract SparkCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
      * BREAKING CHANGE: callers that previously passed initialTier > 0 will now revert.
      */
     function registerMerchant(uint256 initialTier) external {
+        // SH-03 (SOLHINT-TRIAGE.md)
+        // solhint-disable-next-line reason-string
         require(initialTier == 0, "SparkCoin: must register at base tier"); // FIX SC-04
         require(!merchants[msg.sender].registered, "Already registered");
 
@@ -352,6 +360,8 @@ contract SparkCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
     function processSubscription(address subscriber, uint256 subId) external nonReentrant {
         Subscription storage sub = subscriptions[subscriber][subId];
         require(sub.active, "Inactive");
+        // SH-03 (SOLHINT-TRIAGE.md)
+        // solhint-disable-next-line reason-string
         require(
             msg.sender == subscriber || msg.sender == sub.merchant || authorizedKeepers[msg.sender],
             "SparkCoin: not authorized to process this subscription"

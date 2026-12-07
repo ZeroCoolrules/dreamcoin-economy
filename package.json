@@ -1,10 +1,18 @@
 {
   "name": "dreamcoin-tests",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Dreamcadian (DCDN) token economy — contracts, tests, Ignition deploy",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "lint": "solhint \"contracts/**/*.sol\" --max-warnings 0",
+    "gas": "node scripts/gas-report.js",
+    "verify:sepolia": "hardhat run scripts/verify-sepolia.js --network baseSepolia",
+    "smoke:sepolia": "hardhat run scripts/smoke-sepolia.js --network baseSepolia",
+    "journey:fork": "hardhat run scripts/user-journey.js",
+    "vesting:batch": "hardhat run scripts/vesting-funding-batch.js"
   },
   "keywords": [],
   "author": "",
@@ -13,5 +21,8 @@
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
     "@openzeppelin/contracts": "^5.6.1",
     "hardhat": "^2.29.1"
+  },
+  "devDependencies": {
+    "solhint": "5.0.5"
   }
 }

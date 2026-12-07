@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
+// SH-08 (SOLHINT-TRIAGE.md): router + its private Math library kept together
+// solhint-disable-next-line one-contract-per-file
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 // FIX (OZ v5): ReentrancyGuard and Pausable moved from security/ to utils/ in OZ v5.
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/utils/Pausable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
  * @title TokenEconomyRouter
@@ -761,6 +763,8 @@ contract TokenEconomyRouter is Ownable, ReentrancyGuard, Pausable {
     
     function _safeTransfer(address token, address to, uint256 amount) internal {
         if (amount == 0) return;
+        // SH-07 (SOLHINT-TRIAGE.md): checked low-level call (success + optional bool), SafeERC20-equivalent
+        // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory data) = token.call(
             abi.encodeWithSignature("transfer(address,uint256)", to, amount)
         );
@@ -768,6 +772,8 @@ contract TokenEconomyRouter is Ownable, ReentrancyGuard, Pausable {
     }
     
     function _safeTransferFrom(address token, address from, address to, uint256 amount) internal {
+        // SH-07 (SOLHINT-TRIAGE.md): checked low-level call (success + optional bool), SafeERC20-equivalent
+        // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory data) = token.call(
             abi.encodeWithSignature("transferFrom(address,address,uint256)", from, to, amount)
         );

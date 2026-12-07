@@ -1,14 +1,19 @@
+﻿-----------------------------------------|----------|----------|----------|----------|----------------|
 File                                     |  % Stmts | % Branch |  % Funcs |  % Lines |Uncovered Lines |
 -----------------------------------------|----------|----------|----------|----------|----------------|
- contracts/                              |    98.12 |    87.61 |      100 |     98.3 |                |
-  CupidCoin.sol                          |    96.85 |    88.14 |      100 |    96.91 |... 301,302,303 |
-  DreamCoin.sol                          |    97.26 |    82.86 |      100 |    93.69 |... 259,327,328 |
-  ForgeCoin.sol                          |      100 |    92.31 |      100 |    99.45 |            279 |
+ contracts\                              |    98.36 |    89.82 |      100 |    98.88 |                |
+  CupidCoin.sol                          |    96.85 |    88.14 |      100 |    96.91 |... 302,303,304 |
+  DreamCoin.sol                          |      100 |    91.67 |      100 |      100 |                |
+  DreamcadianVesting.sol                 |      100 |      100 |      100 |      100 |                |
+  DreamcadianVestingWallet.sol           |      100 |      100 |      100 |      100 |                |
+  ForgeCoin.sol                          |      100 |    92.31 |      100 |    99.45 |            281 |
   GuardCoin.sol                          |    99.38 |    91.57 |      100 |      100 |                |
-  SparkCoin.sol                          |    97.06 |    88.89 |      100 |    97.76 |    214,255,256 |
-  StakingVault.sol                       |    98.05 |    83.33 |      100 |    99.02 |        355,356 |
-  TokenEconomyRouter.sol                 |     97.6 |    84.48 |      100 |    98.68 |    280,281,622 |
- contracts/test/                         |    82.76 |       60 |    90.63 |    84.62 |                |
+  SparkCoin.sol                          |    97.06 |    88.89 |      100 |    97.76 |    220,263,264 |
+  StakingVault.sol                       |    98.09 |    92.86 |      100 |    99.04 |        366,367 |
+  TokenEconomyRouter.sol                 |     97.6 |    84.48 |      100 |    98.68 |    282,283,624 |
+ contracts\governance\                   |      100 |      100 |      100 |      100 |                |
+  TimelockImport.sol                     |      100 |      100 |      100 |      100 |                |
+ contracts\test\                         |    86.49 |       60 |     92.5 |    90.32 |                |
   CupidCoinRevertTarget.sol              |      100 |      100 |      100 |      100 |                |
   CupidCoinTargets.sol                   |      100 |      100 |       50 |       50 |             14 |
   DreamMocks.sol                         |      100 |      100 |      100 |      100 |                |
@@ -18,6 +23,9 @@ File                                     |  % Stmts | % Branch |  % Funcs |  % L
   RouterMockERC20.sol                    |      100 |      100 |      100 |      100 |                |
   StakingVaultFalseReturnERC20.sol       |    85.71 |       75 |      100 |    83.33 |             27 |
   StakingVaultMockERC20.sol              |      100 |      100 |      100 |      100 |                |
+  StakingVaultNoReturnERC20.sol          |      100 |       50 |      100 |      100 |                |
+  StakingVaultReentrantERC20.sol         |      100 |       75 |      100 |      100 |                |
   TokenEconomyRouterFalseReturnERC20.sol |    42.86 |       25 |       80 |       50 |       27,31,32 |
 -----------------------------------------|----------|----------|----------|----------|----------------|
-All files                                |    97.64 |    87.31 |    98.59 |    97.88 |                |
+All files                                |     97.9 |    89.19 |    98.69 |    98.48 |                |
+-----------------------------------------|----------|----------|----------|----------|----------------|

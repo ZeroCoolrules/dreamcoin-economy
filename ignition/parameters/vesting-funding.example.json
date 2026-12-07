@@ -1,0 +1,12 @@
+{
+  "_comment": "PROPOSED — owner must approve. Amounts from docs/ALLOCATION.md §2. Replace every address after DreamcadianSecured is deployed.",
+  "chainId": 8453,
+  "dcdn": "0x0000000000000000000000000000000000000001",
+  "treasurySafe": "0x0000000000000000000000000000000000000002",
+  "grossUpForBurn": true,
+  "grants": [
+    { "label": "treasury", "wallet": "0x0000000000000000000000000000000000000003", "amountDCDN": "525000" },
+    { "label": "team", "wallet": "0x0000000000000000000000000000000000000004", "amountDCDN": "420000" },
+    { "label": "advisors", "wallet": "0x0000000000000000000000000000000000000005", "amountDCDN": "105000" }
+  ]
+}

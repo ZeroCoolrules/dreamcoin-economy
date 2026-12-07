@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol"; // FIX GC-04: SafeERC20 for value-bearing transfers
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 path is utils/, not security/
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol"; // FIX GC-04: SafeERC20 for value-bearing transfers
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 path is utils/, not security/
 
 /**
  * @dev Minimal Chainlink-compatible price feed interface (same selectors/ABI as
@@ -71,6 +71,8 @@ interface AggregatorV3Interface {
  *   on-chain equivalent of a per-round balance snapshot without needing to iterate
  *   over all holders. `payoutHistory` is retained for off-chain/UI reporting only.
  */
+// SH-06 (SOLHINT-TRIAGE.md): 36 state vars; splitting is an architectural change deferred past audit
+// solhint-disable-next-line max-states-count
 contract GuardCoin is ERC20, ERC20Permit, Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20; // FIX GC-04
 

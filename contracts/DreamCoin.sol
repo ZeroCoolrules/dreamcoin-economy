@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
+import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+// FIX DC-06: 2-step ownership transfer (nominee must acceptOwnership()); a typo'd owner address
+// can no longer brick admin control. NOTE: changes bytecode -> the Base Sepolia deployment
+// (0x0602…Bd66) is the old 1-step version and must be redeployed to get this.
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 // FIX (import path): OZ v5 moved ReentrancyGuard from security/ to utils/
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title DreamCoin (DREAM)
@@ -36,8 +40,11 @@ import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
  * - DC-04: anti-whale check is now a pre-check computed from the projected post-transfer
  *   balance, evaluated before state mutation.
  * - DC-05: the dev fund share is now locked on the same 30-day schedule as miner rewards.
+ * - DC-06: ownership is Ownable2Step (transferOwnership nominates, nominee calls acceptOwnership).
  */
-contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuard {
+// SH-06 (SOLHINT-TRIAGE.md): 16 state vars (15 + DC-07 FIFO head); splitting not warranted
+// solhint-disable-next-line max-states-count
+contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable2Step, ReentrancyGuard {
 
     // ============ Constants ============
     uint256 public constant MAX_SUPPLY = 21_000_000 * 10**18; // 21M like Bitcoin
@@ -76,6 +83,14 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
         uint256 unlockTime;
     }
     mapping(address => RewardTranche[]) private _rewardTranches;
+    // FIX DC-07: FIFO head index into _rewardTranches[user]. Every tranche gets
+    // unlockTime = block.timestamp + REWARD_LOCK_PERIOD (a constant) and block.timestamp never
+    // decreases, so each user's array is already sorted by maturity. Pending tranches are
+    // [_trancheHead[user], length). This makes "earliest unlock" O(1); previously mine() looped
+    // over every pending tranche of `to` AND of devFund (~4.8k gas per tranche), so ~3.5k
+    // unclaimed dev-fund tranches (one per mine() call within 30 days) pushed mine() past a
+    // 16.7M per-tx gas cap and halted issuance permanently.
+    mapping(address => uint256) private _trancheHead;
 
     // Aggregate views kept for backwards compatibility with the original public getters.
     // lockedRewards[user]    = sum of all amounts across that user's unclaimed tranches.
@@ -102,6 +117,8 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
 
     // ============ Modifiers ============
     modifier onlyMinter() {
+        // SH-03 (SOLHINT-TRIAGE.md): revert string is part of the tested/integrator interface
+        // solhint-disable-next-line reason-string
         require(isMinter[msg.sender], "DreamCoin: not authorized to mint");
         _;
     }
@@ -198,22 +215,36 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
      *         30-day lock remain untouched and can be claimed in a later call.
      */
     function claimLockedRewards() external nonReentrant {
-        RewardTranche[] storage tranches = _rewardTranches[msg.sender];
-        require(tranches.length > 0, "DreamCoin: no rewards to claim");
+        _claimLockedRewards(type(uint256).max);
+    }
 
-        // FIX DC-03: only sweep tranches whose individual unlockTime has matured; swap-pop
-        // matured entries out of the array so unmatured tranches are preserved untouched.
+    /**
+     * @notice FIX DC-07: same as claimLockedRewards() but processes at most `maxTranches`
+     *         matured tranches, so an address with a very large matured backlog (e.g. the dev
+     *         fund, which gets one tranche per mine() call) can always claim in bounded-gas chunks.
+     */
+    function claimLockedRewardsUpTo(uint256 maxTranches) external nonReentrant {
+        require(maxTranches > 0, "DreamCoin: zero maxTranches");
+        _claimLockedRewards(maxTranches);
+    }
+
+    function _claimLockedRewards(uint256 maxTranches) internal {
+        RewardTranche[] storage tranches = _rewardTranches[msg.sender];
+        uint256 head = _trancheHead[msg.sender];
+        uint256 len = tranches.length;
+        require(head < len, "DreamCoin: no rewards to claim");
+
+        // FIX DC-03 / DC-07: tranches are in maturity order (see _trancheHead), so sweep matured
+        // tranches from the head and stop at the first one still locked. Unmatured tranches are
+        // never touched.
+        uint256 end = (maxTranches >= len - head) ? len : head + maxTranches;
         uint256 claimable = 0;
-        uint256 i = 0;
-        while (i < tranches.length) {
-            if (block.timestamp >= tranches[i].unlockTime) {
-                claimable += tranches[i].amount;
-                tranches[i] = tranches[tranches.length - 1];
-                tranches.pop();
-            } else {
-                i++;
-            }
+        while (head < end && block.timestamp >= tranches[head].unlockTime) {
+            claimable += tranches[head].amount;
+            delete tranches[head];
+            head++;
         }
+        _trancheHead[msg.sender] = head;
 
         require(claimable > 0, "DreamCoin: rewards locked");
 
@@ -247,19 +278,13 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
     /**
      * @dev Returns the earliest unlockTime among a user's still-pending tranches, or 0
      *      if none remain. Used to keep the legacy `rewardUnlockTime` view accurate under
-     *      the new per-tranche model (FIX DC-03).
+     *      the new per-tranche model (FIX DC-03). FIX DC-07: O(1) — the head of the FIFO is
+     *      always the earliest pending tranche.
      */
     function _earliestUnlock(address user) internal view returns (uint256) {
+        uint256 head = _trancheHead[user];
         RewardTranche[] storage tranches = _rewardTranches[user];
-        uint256 len = tranches.length;
-        if (len == 0) return 0;
-        uint256 earliest = tranches[0].unlockTime;
-        for (uint256 i = 1; i < len; i++) {
-            if (tranches[i].unlockTime < earliest) {
-                earliest = tranches[i].unlockTime;
-            }
-        }
-        return earliest;
+        return head < tranches.length ? tranches[head].unlockTime : 0;
     }
 
     // ============ Transfer Overrides ============
@@ -316,8 +341,15 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
     /**
      * @notice Full detail of a user's pending (unclaimed) reward tranches (FIX DC-03).
      */
-    function getRewardTranches(address user) external view returns (RewardTranche[] memory) {
-        return _rewardTranches[user];
+    function getRewardTranches(address user) external view returns (RewardTranche[] memory pending) {
+        // FIX DC-07: only the pending window [head, length), oldest (earliest unlock) first.
+        RewardTranche[] storage tranches = _rewardTranches[user];
+        uint256 head = _trancheHead[user];
+        uint256 len = tranches.length;
+        pending = new RewardTranche[](len - head);
+        for (uint256 i = head; i < len; i++) {
+            pending[i - head] = tranches[i];
+        }
     }
 
     function getHalvingsOccurred() external view returns (uint256) {

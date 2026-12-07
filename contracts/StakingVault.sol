@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 // FIX SV-00 (compat): OZ v5 moved ReentrancyGuard/Pausable from security/ to utils/
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/utils/Pausable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
  * @title StakingVault
@@ -88,6 +88,14 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
     // FIX SV-02: per (stakeToken, user, stakeIndex, rewardTokenIndex) reward debt,
     // standard MasterChef-style accounting. Replaces the old single averaged rewardDebt.
     mapping(address => mapping(address => mapping(uint256 => mapping(uint256 => uint256)))) public stakeRewardDebt;
+
+    // FIX SV-06: reward accumulator per (stakeToken pool, rewardTokenIndex). Previously a single
+    // accumulator per reward token (rewardTokens[i].accRewardPerShare) was shared by every pool,
+    // while each pool added `reward / pool.totalStaked` to it, so stakers in one pool were credited
+    // with increments computed for other pools (2 equal pools paid 1.5x the emission).
+    // rewardTokens[i].accRewardPerShare is still updated as an informational aggregate only and is
+    // NOT used for any accounting.
+    mapping(address => mapping(uint256 => uint256)) public poolAccRewardPerShare;
 
     // ============ Boost System ============
     mapping(address => uint256) public userBoostMultiplier; // 10000 = 1x, 15000 = 1.5x
@@ -192,7 +200,7 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
         // the always-zero, unused `pool.accRewardPerShare` field, badly over-paying new stakers).
         for (uint256 i = 0; i < rewardTokens.length; i++) {
             stakeRewardDebt[stakeToken][msg.sender][newIndex][i] =
-                (amount * rewardTokens[i].accRewardPerShare) / 1e18;
+                (amount * poolAccRewardPerShare[stakeToken][i]) / 1e18; // FIX SV-06
         }
 
         userTotalStaked[stakeToken][msg.sender] += amount;
@@ -317,7 +325,9 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
             // Weight by allocation points
             reward = (reward * pool.allocPoint) / totalAllocPoints;
 
-            rewardTokens[i].accRewardPerShare += (reward * 1e18) / pool.totalStaked;
+            uint256 delta = (reward * 1e18) / pool.totalStaked;
+            poolAccRewardPerShare[stakeToken][i] += delta; // FIX SV-06: per-pool accounting
+            rewardTokens[i].accRewardPerShare += delta;    // informational aggregate only
         }
 
         pool.lastUpdateTime = block.timestamp;
@@ -341,8 +351,9 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
 
             RewardToken storage rt = rewardTokens[i];
 
+            uint256 poolAcc = poolAccRewardPerShare[stakeToken][i]; // FIX SV-06
             uint256 debt = stakeRewardDebt[stakeToken][msg.sender][stakeIndex][i];
-            uint256 accumulated = (stakeInfo.amount * rt.accRewardPerShare) / 1e18;
+            uint256 accumulated = (stakeInfo.amount * poolAcc) / 1e18;
             if (accumulated <= debt) {
                 // Nothing accrued for this token since last settlement.
                 continue;
@@ -395,7 +406,7 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
             // FIX SV-02: settle this token's debt against the (possibly grown, if compounded)
             // stake amount and the current accumulator, independently of any other reward token.
             stakeRewardDebt[stakeToken][msg.sender][stakeIndex][i] =
-                (stakeInfo.amount * rt.accRewardPerShare) / 1e18;
+                (stakeInfo.amount * poolAcc) / 1e18;
         }
     }
 
@@ -440,6 +451,9 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
         address user,
         uint256 stakeIndex
     ) external view returns (address[] memory tokens, uint256[] memory amounts) {
+        // FIX SV-07: revert with a reason instead of an array out-of-bounds Panic(0x32) for a
+        // non-existent stake (integrators/front-ends previously got an opaque panic).
+        require(stakeIndex < userStakes[stakeToken][user].length, "Bad index");
         StakeInfo storage stakeInfo = userStakes[stakeToken][user][stakeIndex];
         StakingPool storage pool = pools[stakeToken];
 
@@ -461,7 +475,7 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
             uint256 reward = timeElapsed * rewardTokens[i].rewardPerSecond;
             reward = (reward * pool.allocPoint) / totalAllocPoints;
 
-            uint256 accReward = rewardTokens[i].accRewardPerShare + ((reward * 1e18) / pool.totalStaked);
+            uint256 accReward = poolAccRewardPerShare[stakeToken][i] + ((reward * 1e18) / pool.totalStaked); // FIX SV-06
 
             // FIX SV-02: use this stake's own per-reward-token debt instead of the removed
             // single averaged rewardDebt field.
@@ -631,6 +645,8 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
 
     function _safeTransfer(address token, address to, uint256 amount) internal {
         if (amount == 0) return;
+        // SH-07 (SOLHINT-TRIAGE.md): checked low-level call (success + optional bool), SafeERC20-equivalent
+        // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory data) = token.call(
             abi.encodeWithSignature("transfer(address,uint256)", to, amount)
         );
@@ -638,6 +654,8 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
     }
 
     function _safeTransferFrom(address token, address from, address to, uint256 amount) internal {
+        // SH-07 (SOLHINT-TRIAGE.md): checked low-level call (success + optional bool), SafeERC20-equivalent
+        // solhint-disable-next-line avoid-low-level-calls
         (bool success, bytes memory data) = token.call(
             abi.encodeWithSignature("transferFrom(address,address,uint256)", from, to, amount)
         );

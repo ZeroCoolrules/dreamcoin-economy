@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import "@openzeppelin/contracts/token/ERC20/IERC20.sol"; // FIX FC-01
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol"; // FIX FC-01
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
-import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 moved ReentrancyGuard to utils/
+import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol"; // FIX FC-01
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol"; // FIX FC-01
+import {ERC20Burnable} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
+import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol"; // FIX: OZ v5 moved ReentrancyGuard to utils/
 
 /**
  * @title ForgeCoin (FORGE)
@@ -102,7 +102,9 @@ contract ForgeCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
 
     // ============ Achievement System ============
     // Achievements boost earning multiplier by 5-25%
-    uint256[] public ACHIEVEMENT_MULTIPLIERS = [0, 500, 1000, 1500, 2500]; // 0%, 5%, 10%, 15%, 25%
+    // SH-04 (SOLHINT-TRIAGE.md): public getter name is ABI; not renamed pre-audit
+    // solhint-disable-next-line var-name-mixedcase
+    uint256[] public ACHIEVEMENT_MULTIPLIERS =[0, 500, 1000, 1500, 2500]; // 0%, 5%, 10%, 15%, 25%
 
     // ============ Guild System ============
     struct Guild {
@@ -509,6 +511,8 @@ contract ForgeCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
         Guild storage g = guilds[guildId];
 
         if (g.leader == msg.sender) {
+            // SH-03 (SOLHINT-TRIAGE.md)
+            // solhint-disable-next-line reason-string
             require(g.totalMembers == 1, "ForgeCoin: leader must transfer leadership or disband guild first");
             g.active = false;
             emit GuildDisbanded(guildId);
@@ -531,6 +535,8 @@ contract ForgeCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuar
 
         Guild storage g = guilds[guildId];
         require(g.leader == msg.sender, "Not guild leader");
+        // SH-03 (SOLHINT-TRIAGE.md)
+        // solhint-disable-next-line reason-string
         require(g.members[newLeader], "New leader must be a current member");
         require(newLeader != msg.sender, "Already leader");
 

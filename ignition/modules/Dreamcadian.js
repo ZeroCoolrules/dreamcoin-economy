@@ -6,7 +6,9 @@
 //
 // Constructor: DreamCoin(devFund, treasury). 10% pre-mine goes to `treasury`; the rest only via
 // mine() by authorised minters (capped at MAX_SUPPLY incl. pendingLockedRewards — FIX DC-01).
-// NOTE: contract is OZ Ownable (1-step). A typo in `finalOwner` is unrecoverable — triple-check it.
+// NOTE: since DC-06 (2026-12-05) DreamCoin is Ownable2Step: the `handoff` call only NOMINATES
+// `finalOwner`, which must then call acceptOwnership(). The Base Sepolia deployment recorded in
+// ignition/deployments/chain-84532/ predates DC-06 and is 1-step. For mainnet use DreamcadianSecured.js.
 const { buildModule } = require("@nomicfoundation/hardhat-ignition/modules");
 
 module.exports = buildModule("Dreamcadian", (m) => {

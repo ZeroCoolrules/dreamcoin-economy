@@ -18,5 +18,18 @@ module.exports = {
     base: { url: process.env.BASE_RPC || "https://mainnet.base.org", chainId: 8453, accounts },
   },
   etherscan: { apiKey: process.env.BASESCAN_API_KEY || "" },
+  // `npm run gas` (scripts/gas-report.js) sets REPORT_GAS=true and writes gas-report.txt.
+  // No price feed: gas units only (no CoinMarketCap key / network call).
+  gasReporter: {
+    enabled: process.env.REPORT_GAS === "true",
+    outputFile: process.env.REPORT_GAS === "true" ? "gas-report.txt" : undefined,
+    noColors: true,
+    excludeContracts: [
+      "CupidCoinRevertTarget", "Counter", "MockDream", "BadDreamToken", "GuardCollateralMockERC20",
+      "GuardFalseReturnERC20", "GuardMockAggregatorV3", "RouterMockERC20", "StakingVaultFalseReturnERC20",
+      "StakingVaultMockERC20", "StakingVaultNoReturnERC20", "StakingVaultReentrantERC20",
+      "TokenEconomyRouterFalseReturnERC20",
+    ],
+  },
   mocha: { timeout: 200000 },
 };

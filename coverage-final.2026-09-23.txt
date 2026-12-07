@@ -1,0 +1,23 @@
+File                                     |  % Stmts | % Branch |  % Funcs |  % Lines |Uncovered Lines |
+-----------------------------------------|----------|----------|----------|----------|----------------|
+ contracts/                              |    98.12 |    87.61 |      100 |     98.3 |                |
+  CupidCoin.sol                          |    96.85 |    88.14 |      100 |    96.91 |... 301,302,303 |
+  DreamCoin.sol                          |    97.26 |    82.86 |      100 |    93.69 |... 259,327,328 |
+  ForgeCoin.sol                          |      100 |    92.31 |      100 |    99.45 |            279 |
+  GuardCoin.sol                          |    99.38 |    91.57 |      100 |      100 |                |
+  SparkCoin.sol                          |    97.06 |    88.89 |      100 |    97.76 |    214,255,256 |
+  StakingVault.sol                       |    98.05 |    83.33 |      100 |    99.02 |        355,356 |
+  TokenEconomyRouter.sol                 |     97.6 |    84.48 |      100 |    98.68 |    280,281,622 |
+ contracts/test/                         |    82.76 |       60 |    90.63 |    84.62 |                |
+  CupidCoinRevertTarget.sol              |      100 |      100 |      100 |      100 |                |
+  CupidCoinTargets.sol                   |      100 |      100 |       50 |       50 |             14 |
+  DreamMocks.sol                         |      100 |      100 |      100 |      100 |                |
+  GuardCollateralMockERC20.sol           |      100 |      100 |      100 |      100 |                |
+  GuardFalseReturnERC20.sol              |      100 |      100 |      100 |      100 |                |
+  GuardMockAggregatorV3.sol              |      100 |      100 |       80 |       90 |             31 |
+  RouterMockERC20.sol                    |      100 |      100 |      100 |      100 |                |
+  StakingVaultFalseReturnERC20.sol       |    85.71 |       75 |      100 |    83.33 |             27 |
+  StakingVaultMockERC20.sol              |      100 |      100 |      100 |      100 |                |
+  TokenEconomyRouterFalseReturnERC20.sol |    42.86 |       25 |       80 |       50 |       27,31,32 |
+-----------------------------------------|----------|----------|----------|----------|----------------|
+All files                                |    97.64 |    87.31 |    98.59 |    97.88 |                |
