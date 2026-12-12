@@ -5,6 +5,15 @@ becomes a public incident later.
 
 ---
 
+## Rename — 2026-12-12: token is now Stiletto (STLT)
+
+Source, tests and modules renamed (see NAMES.md); 420 passing / 1 pending / 0 failing after the rename.
+**The Base Sepolia v2 token (`0xc747…341d`) still reports Dreamcadian / DCDN on-chain.** To get a testnet Stiletto:
+
+1. `DEPLOYER_KEY=… npx hardhat ignition deploy ignition/modules/Stiletto.js --network baseSepolia --parameters ignition/parameters/baseSepolia-v3.json --deployment-id stlt-v3-baseSepolia --verify`
+2. From the owner Safe (`0xd8cb…0724`), call `acceptOwnership()` on the new token (Ownable2Step).
+3. Point the app (`ZeroCoolrules/STLT`, `config/DeploymentConfig.kt`) at the new address and deploy block, and update docs/ADDRESSES.md.
+
 ## Status update — 2026-12-05 (branch `bob/finish-dcdn`, details in docs/BOB-REPORT.md)
 
 | Item | Status | Evidence |
@@ -15,12 +24,12 @@ becomes a public incident later.
 | Gas report | ✅ 1 user-facing fn > 500k: `TokenEconomyRouter.swapExactTokensForTokens` max 504k (multi-hop) | `npm run gas`, `gas-report.txt` |
 | **New High fixed: DC-07** | ✅ `mine()` gas grew ~4.8k per unclaimed tranche → issuance could halt; now O(1) | `docs/AUDIT-SCOPE.md` §4a |
 | **New High fixed: SV-06** | ✅ StakingVault cross-pool reward leakage (1.5x over-pay with 2 pools) | `docs/AUDIT-SCOPE.md` §4a |
-| Ownable2Step (DC-06) | ✅ implemented + tested. **Sepolia deploy is pre-DC-06 → needs redeploy** | `test/DreamcadianGovernance.test.js` |
-| Vesting contract | ✅ OZ VestingWalletCliff wrapper + factory + Ignition module | `contracts/DreamcadianVesting*.sol`, `test/DreamcadianVesting.test.js` |
-| Timelock + Safe wiring | ✅ Ignition `DreamcadianSecured` (DCDN → 48h Timelock, Safe = proposer/executor/canceller) | `ignition/modules/DreamcadianSecured.js` |
+| Ownable2Step (DC-06) | ✅ implemented + tested. **Sepolia deploy is pre-DC-06 → needs redeploy** | `test/StilettoGovernance.test.js` |
+| Vesting contract | ✅ OZ VestingWalletCliff wrapper + factory + Ignition module | `contracts/StilettoVesting*.sol`, `test/StilettoVesting.test.js` |
+| Timelock + Safe wiring | ✅ Ignition `StilettoSecured` (STLT → 48h Timelock, Safe = proposer/executor/canceller) | `ignition/modules/StilettoSecured.js` |
 | Allocation table | 🟡 drafted, **PROPOSED — owner must approve** | `docs/ALLOCATION.md` |
 | Testnet scripts | ✅ smoke (read-only), fork user-journey, verify (needs API key) | `scripts/` |
-| **Open: DCDN is fee-on-transfer** | ❌ StakingVault/Router insolvent with DCDN; DEX must support FoT | `scripts/user-journey.js` output, AUDIT-SCOPE K-1 |
+| **Open: STLT is fee-on-transfer** | ❌ StakingVault/Router insolvent with STLT; DEX must support FoT | `scripts/user-journey.js` output, AUDIT-SCOPE K-1 |
 | **Open: Sepolia state ≠ params** | ❓ owner is now `0xd8cb…0724` (Safe-sized contract), pre-mine moved to EOA `0xD76D…f598` | `npm run smoke:sepolia`, `docs/ADDRESSES.md` |
 
 ---
@@ -39,20 +48,20 @@ Write these down, publicly, and never change them silently:
   realistic choices for a consumer token economy. Must be Cancun-capable (all the above are).
 - **Who holds the owner key.** See Phase 5 — this must be a multisig before launch.
 
-> **DECIDED 2026-09-23:** Dreamcadian (DCDN, `DreamCoin.sol`) launches first and alone, on **Base**
+> **DECIDED 2026-09-23:** Stiletto (STLT, `DreamCoin.sol`) launches first and alone, on **Base**
 > (testnet: Base Sepolia, chainId 84532; mainnet: Base, chainId 8453). The other four tokens
-> (Cherubyn, Scintrel, Smeltara, Custovyn) wait until DCDN has real holders. Still open: supply/allocation
+> (Cherubyn, Scintrel, Smeltara, Custovyn) wait until STLT has real holders. Still open: supply/allocation
 > table, vesting contract, owner multisig (Safe) addresses.
 >
 > **2026-12-05:** allocation table drafted (`docs/ALLOCATION.md`, all numbers PROPOSED, needs owner approval);
-> vesting contract built and tested (`DreamcadianVestingWallet` + factory); Safe addresses still **BLOCKED ON OWNER**.
+> vesting contract built and tested (`StilettoVestingWallet` + factory); Safe addresses still **BLOCKED ON OWNER**.
 
 ## Phase 1 — Green test suite — ✅ CLOSED 2026-09-23
 
 Results: 366 passing / 1 pending (non-bug: SparkCoin has no reentrancy hook) / 0 failing.
 Coverage (production contracts): 98.3% lines, 87.6% branches, 100% functions — see coverage-final.txt.
 Slither: 32 medium/high results, all triaged in SLITHER-TRIAGE.md (no unresolved real bugs).
-Ignition modules `Dreamcadian` and `FullEconomy` deploy cleanly on local Hardhat network.
+Ignition modules `Stiletto` and `FullEconomy` deploy cleanly on local Hardhat network.
 GC-08 note: Custovyn bonding now pays out from treasury — treasury must `approve()` GuardCoin for
 exactly the bonding allocation (not MaxUint).
 
@@ -73,14 +82,14 @@ exactly the bonding allocation (not MaxUint).
 4. Run the full user journey against the testnet deployment from the actual front-end:
    mine → convert → stake → claim → unstake → transfer → governance vote.
    *(2026-12-05: contract-level journey mine → claim → transfer → stake → claim → unstake passes on a Base Sepolia **fork**
-   via `scripts/user-journey.js`. It exposed K-1 (DCDN fee-on-transfer breaks StakingVault). The front-end run is still to do.)*
+   via `scripts/user-journey.js`. It exposed K-1 (STLT fee-on-transfer breaks StakingVault). The front-end run is still to do.)*
 5. Leave it running for at least a week and let real people poke it.
 6. *(2026-12-05)* **Redeploy needed** to test the current source (Ownable2Step + DC-07) and the Timelock/vesting model:
-   `DreamcadianSecured` with a new deployment id. Never edit `ignition/deployments/chain-84532/`.
+   `StilettoSecured` with a new deployment id. Never edit `ignition/deployments/chain-84532/`.
 
 ## Phase 3 — External audit + bug bounty
 
-- *(2026-12-05: scope doc ready, `docs/AUDIT-SCOPE.md`: Tier 1 DCDN ≈ 277 nSLOC. Vendor choice BLOCKED ON OWNER.)*
+- *(2026-12-05: scope doc ready, `docs/AUDIT-SCOPE.md`: Tier 1 STLT ≈ 277 nSLOC. Vendor choice BLOCKED ON OWNER.)*
 - Paid review before any value is at risk. Realistic options by budget:
   **Cyfrin / CodeHawks or Sherlock contest** (cheapest credible), **OpenZeppelin**, **Trail of Bits** (top tier).
 - Fix findings, then get a fix-review pass from the same auditor.
@@ -98,15 +107,15 @@ and what the marketing copy claims. This is the phase most likely to end a proje
 
 1. Deploy a **Gnosis Safe multisig** (3-of-5 minimum) on the launch chain. *(BLOCKED ON OWNER: signers + address)*
 2. `transferOwnership()` of every contract to the Safe. No EOA owners in production.
-   *(2026-12-05: DCDN → TimelockController in `DreamcadianSecured`; Ownable2Step means the timelock must `acceptOwnership()` via a scheduled call.)*
+   *(2026-12-05: STLT → TimelockController in `StilettoSecured`; Ownable2Step means the timelock must `acceptOwnership()` via a scheduled call.)*
 3. Put a **timelock** (24–48h) in front of the Safe for parameter changes so holders can see
    changes coming. GuardCoin already has a timelocked circuit-breaker override — mirror that pattern.
-   *(2026-12-05: ✅ for DCDN. OZ TimelockController, 48h, Safe = proposer/executor/canceller, no admin. Tests prove every
-   DCDN owner function reverts unless scheduled → 48h → executed. StakingVault/Router `pause()` can't be both instant and behind the
+   *(2026-12-05: ✅ for STLT. OZ TimelockController, 48h, Safe = proposer/executor/canceller, no admin. Tests prove every
+   STLT owner function reverts unless scheduled → 48h → executed. StakingVault/Router `pause()` can't be both instant and behind the
    timelock with single-owner Ownable: decision needed, see PRIVILEGED-FUNCTIONS.md.)*
 4. Document every privileged function and who can call it, publicly. *(2026-12-05: ✅ `docs/PRIVILEGED-FUNCTIONS.md`, 74 functions)*
 5. Pause/kill-switch procedure written and rehearsed: who calls `pause()`, from which device, at what signal.
-   *(2026-12-05: written, `docs/INCIDENT-RUNBOOK.md`. Note **DCDN has no pause**. Rehearsal and contact sheet: owner.)*
+   *(2026-12-05: written, `docs/INCIDENT-RUNBOOK.md`. Note **STLT has no pause**. Rehearsal and contact sheet: owner.)*
 
 ## Phase 6 — Mainnet deployment
 

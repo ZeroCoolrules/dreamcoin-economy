@@ -1,4 +1,4 @@
-# Dreamcadian token economy — tests, coverage, deploy
+# Stiletto token economy — tests, coverage, deploy
 ```
 npm ci
 npm test                          # 420 passing, 1 pending
@@ -7,8 +7,8 @@ npm run lint                      # solhint, 0 warnings (SOLHINT-TRIAGE.md)
 npm run gas                       # gas-report.txt + flags user-facing functions > 500k gas
 slither . --filter-paths "node_modules|contracts/test" --exclude-informational --exclude-optimization --exclude-low
 
-# Local deploy (production admin model: DCDN + vesting + 48h timelock)
-npx hardhat ignition deploy ignition/modules/DreamcadianSecured.js --parameters ignition/parameters/local.json
+# Local deploy (production admin model: STLT + vesting + 48h timelock)
+npx hardhat ignition deploy ignition/modules/StilettoSecured.js --parameters ignition/parameters/local.json
 
 # Base Sepolia — read-only / no keys
 npm run smoke:sepolia             # read-only checks against 0x0602…Bd66

@@ -2,17 +2,17 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {DreamcadianVestingWallet} from "./DreamcadianVestingWallet.sol";
+import {StilettoVestingWallet} from "./StilettoVestingWallet.sol";
 
 /**
- * @title DreamcadianVestingFactory
- * @notice Canonical registry that deploys one DreamcadianVestingWallet per beneficiary
+ * @title StilettoVestingFactory
+ * @notice Canonical registry that deploys one StilettoVestingWallet per beneficiary
  *         (team, treasury, advisors). Only the factory owner (the Safe / timelock) can create
  *         wallets, so the on-chain list of vesting wallets is authoritative for the public
  *         allocation page. The factory never holds tokens and has no power over wallets after
  *         creation.
  */
-contract DreamcadianVestingFactory is Ownable {
+contract StilettoVestingFactory is Ownable {
     /// @dev Every wallet ever created, in creation order.
     address[] private _wallets;
     /// @dev beneficiary => wallets created for them (a beneficiary may have several grants).
@@ -53,7 +53,7 @@ contract DreamcadianVestingFactory is Ownable {
         if (durationSeconds == 0) revert ZeroDuration();
 
         wallet = address(
-            new DreamcadianVestingWallet(beneficiary, startTimestamp, durationSeconds, cliffSeconds)
+            new StilettoVestingWallet(beneficiary, startTimestamp, durationSeconds, cliffSeconds)
         );
 
         _wallets.push(wallet);
@@ -75,7 +75,7 @@ contract DreamcadianVestingFactory is Ownable {
     }
 
     /// @notice Wallets created for `beneficiary` (as originally registered; see note on
-    ///         VestingWallet ownership transfers in DreamcadianVestingWallet).
+    ///         VestingWallet ownership transfers in StilettoVestingWallet).
     function walletsOf(address beneficiary) external view returns (address[] memory) {
         return _walletsOf[beneficiary];
     }

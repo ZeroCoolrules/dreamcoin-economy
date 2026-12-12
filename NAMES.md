@@ -1,3 +1,23 @@
+# Token rename — 2026-12-12: Dreamcadian (DCDN) → Stiletto (STLT)
+
+`DreamCoin.sol` now has `ERC20("Stiletto", "STLT")` and `ERC20Permit("Stiletto")`, so the EIP-712 permit domain name is "Stiletto" too.
+Renamed in source, tests, Ignition modules (`Stiletto`, `StilettoSecured`, `StilettoTimelock`, `StilettoVesting`), vesting contracts
+(`StilettoVesting.sol`, `StilettoVestingWallet.sol`) and docs. The Solidity file and contract identifier `DreamCoin` are unchanged, as before.
+
+Kept unchanged on purpose, because they are records of what is on-chain:
+- `ignition/deployments/**` (v1 `chain-84532`, v2 `dcdn-v2-baseSepolia`), their parameter files `ignition/parameters/baseSepolia.json` and
+  `baseSepolia-v2.json`, and the scripts that read them (`scripts/smoke-sepolia.js`, `scripts/verify-sepolia.js`).
+- `docs/BOB-REPORT.md` (dated report) and the 2026-09-23 history below.
+- Generated outputs (`coverage*.txt/json`, `gas-report.txt`): regenerate with `npm run coverage` / `npm run gas`.
+
+The deployed Base Sepolia tokens (v1 `0x0602…Bd66`, v2 `0xc747…341d`) still return name "Dreamcadian" / symbol "DCDN"; ERC-20 name and
+symbol are fixed at deploy. Stiletto needs a v3 testnet redeploy (see GO-LIVE-RUNBOOK.md).
+
+Collision check 2026-12-12: CoinGecko search "stiletto" → no coins; "STLT" → no exact ticker (only XSTLTC, SORA Synthetic LTC);
+DexScreener "STLT" → no pairs. Re-check the week of launch, and secure stiletto domains and handles before announcing.
+
+---
+
 # Token rename — 2026-09-23
 
 Every original name collided with an existing token, so all five were replaced.

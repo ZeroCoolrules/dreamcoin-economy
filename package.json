@@ -1,7 +1,7 @@
 {
   "name": "dreamcoin-tests",
   "version": "1.0.0",
-  "description": "Dreamcadian (DCDN) token economy — contracts, tests, Ignition deploy",
+  "description": "Stiletto (STLT) token economy — contracts, tests, Ignition deploy",
   "private": true,
   "scripts": {
     "compile": "hardhat compile",

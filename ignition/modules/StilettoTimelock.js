@@ -1,4 +1,4 @@
-// OpenZeppelin TimelockController that will own DCDN (and later the rest of the economy).
+// OpenZeppelin TimelockController that will own STLT (and later the rest of the economy).
 //
 //   proposers = [safe]  -> PROPOSER_ROLE + CANCELLER_ROLE (OZ grants both to proposers)
 //   executors = [safe]  -> EXECUTOR_ROLE (set to [0x000…0] to let anyone execute after the delay)
@@ -11,7 +11,7 @@ const { buildModule } = require("@nomicfoundation/hardhat-ignition/modules");
 const PLACEHOLDER_SAFE = "0x000000000000000000000000000000000000dEaD";
 const DEFAULT_MIN_DELAY = 48 * 60 * 60;
 
-module.exports = buildModule("DreamcadianTimelock", (m) => {
+module.exports = buildModule("StilettoTimelock", (m) => {
   const minDelay = m.getParameter("minDelay", DEFAULT_MIN_DELAY);
   const safe = m.getParameter("safe", PLACEHOLDER_SAFE);
 

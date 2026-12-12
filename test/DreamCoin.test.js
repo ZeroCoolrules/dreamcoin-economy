@@ -29,8 +29,8 @@ describe("DreamCoin", function () {
     it("deploys with correct pre-mine, name/symbol, and initial state", async function () {
       const { dream, treasury } = await loadFixture(deployFixture);
 
-      expect(await dream.name()).to.equal("Dreamcadian");
-      expect(await dream.symbol()).to.equal("DCDN");
+      expect(await dream.name()).to.equal("Stiletto");
+      expect(await dream.symbol()).to.equal("STLT");
 
       const preMine = (MAX_SUPPLY * 1000n) / DENOMINATOR; // 10%
       expect(await dream.balanceOf(treasury.address)).to.equal(preMine);
