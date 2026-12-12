@@ -1,4 +1,8 @@
-# Dreamcadian (DCDN) — Canonical Addresses
+# Stiletto (STLT) — Canonical Addresses
+
+> **Rename 2026-12-12:** the token is now **Stiletto (STLT)**. The Base Sepolia deployments listed below (v1, v2)
+> were deployed under the previous name and still return `name() = "Dreamcadian"`, `symbol() = "DCDN"` on-chain
+> (ERC-20 name/symbol cannot change after deploy). A Stiletto v3 testnet redeploy is needed: see GO-LIVE-RUNBOOK.md.
 
 > **This page is the single source of truth.** Any address not listed here is not ours.
 > Scam clones appear within minutes of a launch. Always verify the contract address, not the name or symbol.
@@ -8,27 +12,27 @@
 
 | Contract | Address | Verified | Deploy tx | Notes |
 |---|---|---|---|---|
-| Dreamcadian (DCDN) — `DreamCoin.sol` | _not deployed_ | | | Deploy with `ignition/modules/DreamcadianSecured.js` |
-| TimelockController (owner of DCDN) | _not deployed_ | | | minDelay 48h |
+| Stiletto (STLT) — `DreamCoin.sol` | _not deployed_ | | | Deploy with `ignition/modules/StilettoSecured.js` |
+| TimelockController (owner of STLT) | _not deployed_ | | | minDelay 48h |
 | Safe 3-of-5 (proposer / executor / canceller) | _BLOCKED ON OWNER_ | | | |
 | Treasury Safe (receives 2.1M pre-mine) | _BLOCKED ON OWNER_ | | | |
-| DreamcadianVestingFactory | _not deployed_ | | | owner = Safe |
+| StilettoVestingFactory | _not deployed_ | | | owner = Safe |
 | Vesting — treasury | _not deployed_ | | | |
 | Vesting — team | _not deployed_ | | | |
 | Vesting — advisors | _not deployed_ | | | |
 | Authorised minter | _BLOCKED ON OWNER_ | | | |
-| DEX pool (DCDN/…) | _BLOCKED ON OWNER_ | | | must support fee-on-transfer (see ALLOCATION.md §4) |
+| DEX pool (STLT/…) | _BLOCKED ON OWNER_ | | | must support fee-on-transfer (see ALLOCATION.md §4) |
 | LP lock | _BLOCKED ON OWNER_ | | | |
 
-Token metadata (once deployed): name `Dreamcadian`, symbol `DCDN`, decimals `18`, max supply `21,000,000`.
+Token metadata (once deployed): name `Stiletto`, symbol `STLT`, decimals `18`, max supply `21,000,000`.
 
 ## Base Sepolia testnet (chainId 84532)
 
-### v2 (current test DCDN), deployed 2026-12-07, DC-06 Ownable2Step + DC-07 bytecode
+### v2 (current test token, on-chain name Dreamcadian / DCDN), deployed 2026-12-07, DC-06 Ownable2Step + DC-07 bytecode
 
 | Role / contract | Address / tx | Notes |
 |---|---|---|
-| **Dreamcadian (DCDN) v2** | [`0xc74708521D7c6155c0a79c7786D9faB47283341d`](https://sepolia.basescan.org/address/0xc74708521D7c6155c0a79c7786D9faB47283341d#code) | verified: Basescan + Sourcify exact_match. Journal `ignition/deployments/dcdn-v2-baseSepolia/`, params `ignition/parameters/baseSepolia-v2.json` |
+| **v2 token (on-chain: Dreamcadian / DCDN)** | [`0xc74708521D7c6155c0a79c7786D9faB47283341d`](https://sepolia.basescan.org/address/0xc74708521D7c6155c0a79c7786D9faB47283341d#code) | verified: Basescan + Sourcify exact_match. Journal `ignition/deployments/dcdn-v2-baseSepolia/`, params `ignition/parameters/baseSepolia-v2.json` |
 | Deploy tx | `0x8195d1d8312fc4b61343fcd5fa8497188d5c7284a81c90ad65e18e9524ebd0e4` | block 68,675,740 |
 | `addMinter` tx | `0x5008ea6609b45c9f52a9d45eb123074dc5a67b3302cc9034a056aa690af09f7a` | block 68,675,746, minter `0x0Ec2…653C` |
 | `transferOwnership` (nominate Safe) tx | `0x13625de88afa9dbcc0797fe496f2c2e06ff8ad24fa56d865ace83343bf81abcf` | block 68,675,753. pendingOwner = Safe `0xd8cb95124fbc5611Ad834ac3efDff85048FA0724` until it calls `acceptOwnership()` |
@@ -40,12 +44,12 @@ v1 below (`0x0602…Bd66`) is superseded: kept for history, do not use.
 
 ### v1 (superseded)
 
-> Testnet only. **Testnet DCDN has no value.** This deployment is the **pre-DC-06/DC-07 bytecode** (1-step Ownable,
-> O(n) `mine()` gas). A redeploy with `DreamcadianSecured` is needed to test the production admin model.
+> Testnet only. **Testnet tokens have no value.** This deployment is the **pre-DC-06/DC-07 bytecode** (1-step Ownable,
+> O(n) `mine()` gas). A redeploy with `StilettoSecured` is needed to test the production admin model.
 
 | Role / contract | Address | Type | Source |
 |---|---|---|---|
-| **Dreamcadian (DCDN)** | [`0x0602074976325a455BA3Fc53fD43294C5a3ABd66`](https://sepolia.basescan.org/address/0x0602074976325a455BA3Fc53fD43294C5a3ABd66) | contract | `ignition/deployments/chain-84532/deployed_addresses.json` |
+| **v1 token (on-chain: Dreamcadian / DCDN)** | [`0x0602074976325a455BA3Fc53fD43294C5a3ABd66`](https://sepolia.basescan.org/address/0x0602074976325a455BA3Fc53fD43294C5a3ABd66) | contract | `ignition/deployments/chain-84532/deployed_addresses.json` |
 | Deploy tx | [`0x9b2212ea…c165fc`](https://sepolia.basescan.org/tx/0x9b2212ea09d252401c1c61c9beb732fb7fe6a2fc9c61b1c2dcb7eba2f8c165fc) | block 47,334,963 | journal |
 | `addMinter` tx | [`0xc74d59dd…00b62`](https://sepolia.basescan.org/tx/0xc74d59dd7f95bd99df87e5c475606d7db81f206df7af3d47b2f34dc313d00b62) | block 47,334,968 | journal |
 | `transferOwnership` (handoff) tx | [`0x93bc3097…01040`](https://sepolia.basescan.org/tx/0x93bc3097b1736cebafc0ef5c86e6c6a7420eff106b6994bf442a78488af01040) | block 47,334,973 | journal |
@@ -66,5 +70,6 @@ Re-check this page any time with `npm run smoke:sepolia` (read-only).
 
 | Date | Change | By |
 |---|---|---|
-| 2026-09-26 | DCDN deployed on Base Sepolia via Ignition | deployer `0xf574…04fe` |
+| 2026-09-26 | Dreamcadian (DCDN) deployed on Base Sepolia via Ignition | deployer `0xf574…04fe` |
 | 2026-12-05 | Page created; testnet owner change and pre-mine move discovered by read-only checks | bob/finish-dcdn |
+| 2026-12-12 | Token renamed to Stiletto (STLT) in source; existing testnet deployments keep the old on-chain name until the v3 redeploy | rename branch |

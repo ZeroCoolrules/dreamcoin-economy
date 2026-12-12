@@ -2,8 +2,8 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
-// Task 2: DreamcadianVestingFactory + DreamcadianVestingWallet (thin wrapper over OZ
-// VestingWallet + VestingWalletCliff). We test our wiring and the DCDN-specific behaviour
+// Task 2: StilettoVestingFactory + StilettoVestingWallet (thin wrapper over OZ
+// VestingWallet + VestingWalletCliff). We test our wiring and the STLT-specific behaviour
 // (1% transfer burn, max-wallet cap). OZ's own vesting math is only checked against a
 // reference formula, not reimplemented.
 
@@ -24,11 +24,11 @@ async function blockTs(tx) {
   return BigInt((await ethers.provider.getBlock(r.blockNumber)).timestamp);
 }
 
-describe("DreamcadianVesting", function () {
+describe("StilettoVesting", function () {
   async function fixture() {
     const [deployer, safe, team1, team2, advisor, stranger, newBeneficiary] = await ethers.getSigners();
 
-    const Factory = await ethers.getContractFactory("DreamcadianVestingFactory");
+    const Factory = await ethers.getContractFactory("StilettoVestingFactory");
     const factory = await Factory.deploy(safe.address);
 
     const Mock = await ethers.getContractFactory("StakingVaultMockERC20");
@@ -43,7 +43,7 @@ describe("DreamcadianVesting", function () {
     const tx = await factory.connect(safe).createVestingWallet(beneficiary, start, duration, cliff, label);
     const r = await tx.wait();
     const ev = r.logs.map((l) => factory.interface.parseLog(l)).find((e) => e && e.name === "VestingWalletCreated");
-    return ethers.getContractAt("DreamcadianVestingWallet", ev.args.wallet);
+    return ethers.getContractAt("StilettoVestingWallet", ev.args.wallet);
   }
 
   // ---------------------------------------------------------------- factory
@@ -64,7 +64,7 @@ describe("DreamcadianVesting", function () {
         factory.connect(safe).createVestingWallet(team1.address, start, 0, 0, "x")
       ).to.be.revertedWithCustomError(factory, "ZeroDuration");
 
-      const walletIface = await ethers.getContractAt("DreamcadianVestingWallet", ethers.ZeroAddress);
+      const walletIface = await ethers.getContractAt("StilettoVestingWallet", ethers.ZeroAddress);
       await expect(
         factory.connect(safe).createVestingWallet(team1.address, start, YEAR, YEAR + 1n, "x")
       ).to.be.revertedWithCustomError(walletIface, "InvalidCliffDuration").withArgs(YEAR + 1n, YEAR);
@@ -229,58 +229,58 @@ describe("DreamcadianVesting", function () {
     });
   });
 
-  // ---------------------------------------------------------------- DCDN integration
-  describe("With the real DCDN token (1% burn, 210k max-wallet)", function () {
-    async function dcdnFixture() {
+  // ---------------------------------------------------------------- STLT integration
+  describe("With the real STLT token (1% burn, 210k max-wallet)", function () {
+    async function stltFixture() {
       const f = await loadFixture(fixture);
       const [, , , , , , , devFund, treasury] = await ethers.getSigners();
       const DreamCoin = await ethers.getContractFactory("DreamCoin");
-      const dcdn = await DreamCoin.deploy(devFund.address, treasury.address);
-      return { ...f, dcdn, treasury, dcdnAddr: await dcdn.getAddress() };
+      const stlt = await DreamCoin.deploy(devFund.address, treasury.address);
+      return { ...f, stlt, treasury, stltAddr: await stlt.getAddress() };
     }
 
     it("funding a >210k grant reverts until the wallet is excluded from limits", async function () {
-      const { factory, safe, team1, dcdn, treasury, start } = await dcdnFixture();
+      const { factory, safe, team1, stlt, treasury, start } = await stltFixture();
       const w = await createWallet(factory, safe, team1.address, start, 4n * YEAR, YEAR, "team:1");
       const amount = 420_000n * E18;
-      await expect(dcdn.connect(treasury).transfer(await w.getAddress(), amount))
+      await expect(stlt.connect(treasury).transfer(await w.getAddress(), amount))
         .to.be.revertedWith("DreamCoin: exceeds max wallet");
 
-      await dcdn.setExcludedFromLimits(await w.getAddress(), true); // deployer is still owner here
-      await dcdn.connect(treasury).transfer(await w.getAddress(), amount);
+      await stlt.setExcludedFromLimits(await w.getAddress(), true); // deployer is still owner here
+      await stlt.connect(treasury).transfer(await w.getAddress(), amount);
       // 1% burned on the way in.
-      expect(await dcdn.balanceOf(await w.getAddress())).to.equal((amount * 99n) / 100n);
+      expect(await stlt.balanceOf(await w.getAddress())).to.equal((amount * 99n) / 100n);
     });
 
-    it("release() delivers DCDN to the beneficiary net of the 1% transfer burn; the full grant vests", async function () {
-      const { factory, safe, team1, dcdn, dcdnAddr, treasury, start } = await dcdnFixture();
+    it("release() delivers STLT to the beneficiary net of the 1% transfer burn; the full grant vests", async function () {
+      const { factory, safe, team1, stlt, stltAddr, treasury, start } = await stltFixture();
       const w = await createWallet(factory, safe, team1.address, start, YEAR, 0n, "team:1");
       const wAddr = await w.getAddress();
-      await dcdn.setExcludedFromLimits(wAddr, true);
-      await dcdn.setExcludedFromLimits(team1.address, true);
-      await dcdn.connect(treasury).transfer(wAddr, 300_000n * E18);
-      const inWallet = await dcdn.balanceOf(wAddr);
+      await stlt.setExcludedFromLimits(wAddr, true);
+      await stlt.setExcludedFromLimits(team1.address, true);
+      await stlt.connect(treasury).transfer(wAddr, 300_000n * E18);
+      const inWallet = await stlt.balanceOf(wAddr);
 
       await time.increaseTo(start + YEAR);
-      const burnedBefore = await dcdn.totalBurned();
-      await expect(w["release(address)"](dcdnAddr)).to.emit(w, "ERC20Released").withArgs(dcdnAddr, inWallet);
-      expect(await dcdn.balanceOf(team1.address)).to.equal(inWallet - inWallet / 100n);
-      expect(await dcdn.totalBurned()).to.equal(burnedBefore + inWallet / 100n);
-      expect(await dcdn.balanceOf(wAddr)).to.equal(0n);
+      const burnedBefore = await stlt.totalBurned();
+      await expect(w["release(address)"](stltAddr)).to.emit(w, "ERC20Released").withArgs(stltAddr, inWallet);
+      expect(await stlt.balanceOf(team1.address)).to.equal(inWallet - inWallet / 100n);
+      expect(await stlt.totalBurned()).to.equal(burnedBefore + inWallet / 100n);
+      expect(await stlt.balanceOf(wAddr)).to.equal(0n);
     });
 
     it("a non-excluded beneficiary hits the 210k cap: release reverts and the grant stays intact", async function () {
-      const { factory, safe, team1, dcdn, dcdnAddr, treasury, start } = await dcdnFixture();
+      const { factory, safe, team1, stlt, stltAddr, treasury, start } = await stltFixture();
       const w = await createWallet(factory, safe, team1.address, start, YEAR, 0n, "team:1");
       const wAddr = await w.getAddress();
-      await dcdn.setExcludedFromLimits(wAddr, true);
-      await dcdn.connect(treasury).transfer(wAddr, 300_000n * E18);
-      const inWallet = await dcdn.balanceOf(wAddr);
+      await stlt.setExcludedFromLimits(wAddr, true);
+      await stlt.connect(treasury).transfer(wAddr, 300_000n * E18);
+      const inWallet = await stlt.balanceOf(wAddr);
 
       await time.increaseTo(start + YEAR);
-      await expect(w["release(address)"](dcdnAddr)).to.be.revertedWith("DreamCoin: exceeds max wallet");
-      expect(await w["released(address)"](dcdnAddr)).to.equal(0n);
-      expect(await dcdn.balanceOf(wAddr)).to.equal(inWallet);
+      await expect(w["release(address)"](stltAddr)).to.be.revertedWith("DreamCoin: exceeds max wallet");
+      expect(await w["released(address)"](stltAddr)).to.equal(0n);
+      expect(await stlt.balanceOf(wAddr)).to.equal(inWallet);
     });
   });
 });

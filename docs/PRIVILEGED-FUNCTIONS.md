@@ -2,7 +2,7 @@
 
 Source of truth: `contracts/*.sol` (production only; `contracts/test/` excluded), OpenZeppelin Contracts **5.6.1** (`node_modules/@openzeppelin/contracts`). Generated 2026-12-05 by reading every contract in full.
 
-> **Line numbers:** `DreamCoin.sol` and `StakingVault.sol` changed after this inventory was drafted (DC-06 Ownable2Step, DC-07 tranche FIFO, SV-06 per-pool accumulator, SV-07 bounds check, named imports). Their `Lxxx` references are approximate, so find functions by name. The **gates and powers listed are current.** New in this branch and **not privileged**: `DreamCoin.claimLockedRewardsUpTo(uint256)` (self-claim). New privileged contracts: `TimelockController` (see GO-LIVE / Ignition `DreamcadianTimelock`), `DreamcadianVestingFactory.createVestingWallet` (`onlyOwner`, holder = Safe; can only *create* grants, never move or claw back tokens).
+> **Line numbers:** `DreamCoin.sol` and `StakingVault.sol` changed after this inventory was drafted (DC-06 Ownable2Step, DC-07 tranche FIFO, SV-06 per-pool accumulator, SV-07 bounds check, named imports). Their `Lxxx` references are approximate, so find functions by name. The **gates and powers listed are current.** New in this branch and **not privileged**: `DreamCoin.claimLockedRewardsUpTo(uint256)` (self-claim). New privileged contracts: `TimelockController` (see GO-LIVE / Ignition `StilettoTimelock`), `StilettoVestingFactory.createVestingWallet` (`onlyOwner`, holder = Safe; can only *create* grants, never move or claw back tokens).
 
 **Scope rule:** a function is listed if *any* caller restriction applies: `onlyOwner`, a custom modifier (`onlyMinter`, `onlyAuthorized`, `onlyAuthorizedOracle`), an inline `require(msg.sender == …)` / mapping check, or inherited `Ownable` functions. Pure user-self functions (e.g. ForgeCoin guild-leader actions, `cancelSubscription`) are not listed.
 
@@ -14,7 +14,7 @@ Source of truth: `contracts/*.sol` (production only; `contracts/test/` excluded)
 
 | Contract | Privileged fns | Has `pause()`? | Highest-risk powers |
 |---|---|---|---|
-| DreamCoin (DCDN) — **launches first** | 9 | **No** | `addMinter` → minter can reserve the *entire* remaining supply in one `mine()` call; `setExcludedFromLimits` (no event) |
+| DreamCoin (STLT) — **launches first** | 9 | **No** | `addMinter` → minter can reserve the *entire* remaining supply in one `mine()` call; `setExcludedFromLimits` (no event) |
 | CupidCoin (CHRB) | 6 | No | `setAllowedTarget` (governance execution allowlist), `cancelProposal` (owner veto), `withdrawETH` |
 | SparkCoin (SCTL) | 8 | No | `setTreasury` / `setMerchantRewardsPool` + `distributeAirdrop` → **owner can move any holder's SCTL** (see S-1) |
 | ForgeCoin (SMLT) | 10 | No | `setAuthorizedEarner` → earners mint SMLT up to `MAX_SUPPLY`; `setDreamToken` |
@@ -41,21 +41,21 @@ Source of truth: `contracts/*.sol` (production only; `contracts/test/` excluded)
 | DreamCoin `removeMinter` | Only lever against a compromised minter (no pause exists); 48h delay is tolerable only because new rewards lock 30 days, but locked tranches **cannot be clawed back** |
 | GuardCoin `proposeCircuitBreakerOverride` | Already has its own 2-day `OVERRIDE_TIMELOCK`; a 48h Timelock on top makes it ≥ 4 days |
 
-> **Structural constraint — read before configuring the Timelock.** All seven contracts use OZ `Ownable`: **one** owner per contract. You cannot put `pause()` on "Safe direct" and everything else on "Safe via Timelock" for the same contract. Options: (a) owner = Timelock for contracts with no emergency levers (DCDN qualifies — it has no `pause()`), (b) owner = Safe directly for StakingVault / Router (accept no delay on *all* their admin functions), or (c) a code change adding a separate guardian/pauser role. The "Who should hold it" column below states the *desired* holder; where it says **S** on a contract owned by the Timelock, that desire is not achievable without (b) or (c). Same applies to TimelockController's `CANCELLER_ROLE` — grant it to the Safe so a malicious scheduled call can be cancelled inside the 48h window.
+> **Structural constraint — read before configuring the Timelock.** All seven contracts use OZ `Ownable`: **one** owner per contract. You cannot put `pause()` on "Safe direct" and everything else on "Safe via Timelock" for the same contract. Options: (a) owner = Timelock for contracts with no emergency levers (STLT qualifies — it has no `pause()`), (b) owner = Safe directly for StakingVault / Router (accept no delay on *all* their admin functions), or (c) a code change adding a separate guardian/pauser role. The "Who should hold it" column below states the *desired* holder; where it says **S** on a contract owned by the Timelock, that desire is not achievable without (b) or (c). Same applies to TimelockController's `CANCELLER_ROLE` — grant it to the Safe so a malicious scheduled call can be cancelled inside the 48h window.
 
 ---
 
-## DreamCoin (`contracts/DreamCoin.sol`) — name "Dreamcadian", symbol DCDN — 9 functions
+## DreamCoin (`contracts/DreamCoin.sol`) — name "Stiletto", symbol STLT — 9 functions
 
-Facts: `MAX_SUPPLY` 21,000,000 DCDN; max wallet = `MAX_SUPPLY * 100 / 10000` = **210,000 DCDN** (checked only on non-mint/non-burn transfers to non-excluded recipients, L285–292); 1% burn on every transfer (L301–307); **no `pause()`**; no blacklist; owner cannot move holder funds.
+Facts: `MAX_SUPPLY` 21,000,000 STLT; max wallet = `MAX_SUPPLY * 100 / 10000` = **210,000 STLT** (checked only on non-mint/non-burn transfers to non-excluded recipients, L285–292); 1% burn on every transfer (L301–307); **no `pause()`**; no blacklist; owner cannot move holder funds.
 
 | Function (full signature) | Gate | What it does | Prod holder | Risk if misused |
 |---|---|---|---|---|
-| `mine(address to, uint256 miningPower) external returns (uint256)` L140 | `onlyMinter` (`isMinter[msg.sender]`, "DreamCoin: not authorized to mint") | Reserves `currentBlockReward * miningPower / 10000` as a 30-day locked tranche for `to` (98%) and `devFund` (2%); increments `pendingLockedRewards` | C (audited staking/game contract only) | **Mint.** `miningPower` is unbounded; reward is only capped at remaining headroom (L156–158), so one call can reserve all ~18.9M unminted DCDN. Halving counts `mine()` calls (`blocksMined % 1_051_200`, L238), not blocks — call spam accelerates halvings |
+| `mine(address to, uint256 miningPower) external returns (uint256)` L140 | `onlyMinter` (`isMinter[msg.sender]`, "DreamCoin: not authorized to mint") | Reserves `currentBlockReward * miningPower / 10000` as a 30-day locked tranche for `to` (98%) and `devFund` (2%); increments `pendingLockedRewards` | C (audited staking/game contract only) | **Mint.** `miningPower` is unbounded; reward is only capped at remaining headroom (L156–158), so one call can reserve all ~18.9M unminted STLT. Halving counts `mine()` calls (`blocksMined % 1_051_200`, L238), not blocks — call spam accelerates halvings |
 | `setDevFund(address _newDevFund) external` L340 | `onlyOwner` | Changes recipient of future 2% dev share. Emits `DevFundUpdated`. Existing tranches stay with the old address | T | Redirects 2% of all future emissions. New devFund is **not** auto-excluded from limits (irrelevant for mints, matters for later transfers in) |
-| `addMinter(address _minter) external` L346 | `onlyOwner`; reverts "DreamCoin: minting renounced" after renounce | `isMinter = true` **and** `isExcludedFromLimits = true`. Emits `MinterAdded` | T | **Highest DCDN risk** — grants unlimited-to-cap mint (see `mine`) |
+| `addMinter(address _minter) external` L346 | `onlyOwner`; reverts "DreamCoin: minting renounced" after renounce | `isMinter = true` **and** `isExcludedFromLimits = true`. Emits `MinterAdded` | T | **Highest STLT risk** — grants unlimited-to-cap mint (see `mine`) |
 | `removeMinter(address _minter) external` L355 | `onlyOwner` | `isMinter = false`. Emits `MinterRemoved` | T (want S — see constraint) | Does **not** clear `isExcludedFromLimits` (removed minter keeps anti-whale exemption); does **not** cancel already-locked tranches |
-| `setExcludedFromLimits(address account, bool excluded) external` L360 | `onlyOwner` | Toggles anti-whale exemption. **Emits no event** | T | Exempt address can exceed 210,000 DCDN. Un-excluding a whale does not shrink its balance. **Open item:** constructor set `isExcludedFromLimits[deployer] = true` (L125) and ownership handoff never clears it — on Base Sepolia deployer EOA `0xf574a2bae28c3906ec350619ac1bd08be88e04fe` is still exempt. Clear it (`setExcludedFromLimits(deployer,false)`) as part of the mainnet handoff |
+| `setExcludedFromLimits(address account, bool excluded) external` L360 | `onlyOwner` | Toggles anti-whale exemption. **Emits no event** | T | Exempt address can exceed 210,000 STLT. Un-excluding a whale does not shrink its balance. **Open item:** constructor set `isExcludedFromLimits[deployer] = true` (L125) and ownership handoff never clears it — on Base Sepolia deployer EOA `0xf574a2bae28c3906ec350619ac1bd08be88e04fe` is still exempt. Clear it (`setExcludedFromLimits(deployer,false)`) as part of the mainnet handoff |
 | `renounceMinterRights() external` L369 | `onlyOwner`; "DreamCoin: already renounced" | Permanently sets `mintingRenounced`; blocks `mine` and `addMinter` forever. Emits `MintingRenounced` | T | Irreversible. Existing locked tranches remain claimable (`claimLockedRewards` still mints) |
 | `transferOwnership(address newOwner) public` (OZ `Ownable2Step`, **DC-06**) | `onlyOwner` | **Nominates** `newOwner` as `pendingOwner()`; the current owner keeps full control until acceptance. Emits `OwnershipTransferStarted`. Re-calling replaces the nominee | T | A wrong nominee can no longer take control or brick admin; it can simply be re-nominated. **The deployed Base Sepolia contract is still 1-step** (redeploy needed) |
 | `acceptOwnership() public` (OZ `Ownable2Step`, **DC-06**) | `msg.sender == pendingOwner()`, else `OwnableUnauthorizedAccount` | Completes the handoff. Emits `OwnershipTransferred` | The nominee (the Timelock, via a scheduled call) | None beyond the nomination itself |
@@ -71,7 +71,7 @@ Facts: `MAX_SUPPLY` 21,000,000 DCDN; max wallet = `MAX_SUPPLY * 100 / 10000` = *
 | `setQuorumBps(uint256 newQuorumBps) external` L450 | `onlyOwner`; `MIN_QUORUM_BPS 100` ≤ x ≤ `MAX_QUORUM_BPS 5000` ("CupidCoin: quorum out of bounds") | Quorum = `quorumBps` of `sqrt(totalSupply())`, floor `sqrt(30,000e18)`. Emits `QuorumUpdated` | T | Raise to 50% → governance can't pass; lower to 1% → easier capture |
 | `setAllowedTarget(address target, bool allowed) external` L457 | `onlyOwner`; non-zero | Allowlist of contracts proposals may call (checked at propose and execute). Emits `AllowedTargetUpdated` | T | **Allowlisting CupidCoin itself (or any token it holds) lets a passed proposal transfer the contract's CHRB = staked principal + reward pool.** Execute also forwards `values` ETH from contract balance |
 | `withdrawETH(address payable to) external` L467 | `onlyOwner`; non-zero, balance > 0 | Sends **entire** ETH balance to `to`. Emits `EthWithdrawn` | T | Takes ETH that pending proposals may rely on for `values` |
-| `transferOwnership(address)` (OZ) | `onlyOwner` | as DCDN | T | as DCDN |
+| `transferOwnership(address)` (OZ) | `onlyOwner` | as STLT | T | as STLT |
 | `renounceOwnership()` (OZ) | `onlyOwner` | Owner → 0 | Nobody | Allowlist + quorum frozen forever |
 
 ---
@@ -102,7 +102,7 @@ Constructor makes **`_treasury` an authorized earner** (L188) as well as `_initi
 | `startSeason(string calldata name, uint256 duration, uint256 multiplier) external` L573 | `onlyOwner`; `multiplier` 100–500 ("Multiplier 1x-5x"), `duration` ≤ 90 days | Seasonal multiplier (still capped by 5x total). Emits `SeasonStarted` | T | Emission spike up to 5x |
 | `endSeason() external` L592 | `onlyOwner` | `currentSeason.active = false`. **No event** | T | Low |
 | `setDreamToken(address _dreamToken) external` L598 | `onlyOwner`; non-zero | Token paid by `claimConversion`. **No event** | T | Changes the asset owed on *already-queued* conversions (amount fixed, token not) |
-| `setConversionRate(uint256 _rate) external` L603 | `onlyOwner`; `> 0` | SMLT per DCDN for new requests. Emits `ConversionRateUpdated` | T | Rate 1 → DCDN payout 100x the default |
+| `setConversionRate(uint256 _rate) external` L603 | `onlyOwner`; `> 0` | SMLT per STLT for new requests. Emits `ConversionRateUpdated` | T | Rate 1 → STLT payout 100x the default |
 | `setActivityConfig(ActivityType activity, uint256 baseReward, uint256 maxDailyUnits, bool active) external` L609 | `onlyOwner`; **no bounds** | Reward per unit / daily units / on-off. **No event** | T | Raises emissions (still per-user 1,000/day); `maxDailyUnits = 0` makes that activity revert "Zero reward" |
 | `setAuthorizedEarner(address earner, bool authorized) external` L618 | `onlyOwner`; non-zero | Earner allowlist. **No event** | T | **Grants mint rights** |
 | `transferOwnership(address)` (OZ) | `onlyOwner` | | T | |
@@ -167,7 +167,7 @@ Facts: OZ `Pausable` — `whenNotPaused` on `addLiquidity` (L250) and `swapExact
 | Function (full signature) | Gate | What it does | Prod holder | Risk if misused |
 |---|---|---|---|---|
 | `createPool(address token0, address token1) external returns (bool)` L198 | `onlyOwner`; both supported, new pair | Emits `PoolCreated`; marks both as `isPoolToken` | T | Low |
-| `addSupportedToken(address token) external` L703 | `onlyOwner`; non-zero, new | **No event** | T | Fee-on-transfer tokens (DCDN 1% burn, CHRB 0.5%, SCTL fee) break reserve accounting |
+| `addSupportedToken(address token) external` L703 | `onlyOwner`; non-zero, new | **No event** | T | Fee-on-transfer tokens (STLT 1% burn, CHRB 0.5%, SCTL fee) break reserve accounting |
 | `removeSupportedToken(address token) external` L711 | `onlyOwner` | **No event**; existing pools keep trading | T | Cosmetic only — misleading as an emergency lever |
 | `setTreasury(address _treasury) external` L716 | `onlyOwner`; non-zero | **No event** | T | Redirects all future protocol fees and `emergencyWithdraw` output |
 | `pause() external` L721 | `onlyOwner` | Emits `Paused` | **S** | Low |
@@ -180,12 +180,12 @@ Facts: OZ `Pausable` — `whenNotPaused` on `addLiquidity` (L250) and `swapExact
 
 ## Open items / ambiguities
 
-1. **DCDN deployer exemption** — clear `isExcludedFromLimits[deployer]` at handoff (Sepolia: `0xf574a2bae28c3906ec350619ac1bd08be88e04fe` still exempt). Also review exemptions inherited by removed minters.
-2. **Contracts that must hold > 210,000 DCDN** (StakingVault, Router, ForgeCoin conversion float, Safe/Timelock if they custody DCDN) need `setExcludedFromLimits(x,true)`; all of them also receive 1% less than sent (burn on recipient), which StakingVault/Router do not account for.
+1. **STLT deployer exemption** — clear `isExcludedFromLimits[deployer]` at handoff (Sepolia: `0xf574a2bae28c3906ec350619ac1bd08be88e04fe` still exempt). Also review exemptions inherited by removed minters.
+2. **Contracts that must hold > 210,000 STLT** (StakingVault, Router, ForgeCoin conversion float, Safe/Timelock if they custody STLT) need `setExcludedFromLimits(x,true)`; all of them also receive 1% less than sent (burn on recipient), which StakingVault/Router do not account for.
 3. **Single-owner constraint** vs. "emergency direct" — needs a decision (see Summary).
 4. ForgeCoin's 45% genesis reserve minted to `address(this)` (L183) has no function that spends it; `rewardActivity` mints fresh supply instead. Intentional? Confirm with tokenomics owner.
 5. `SparkCoin.FeeReduced` event is declared but never emitted.
-6. **Base Sepolia DCDN state differs from `ignition/parameters/baseSepolia.json`** (read-only check, 2026-12-05).
+6. **Base Sepolia STLT state differs from `ignition/parameters/baseSepolia.json`** (read-only check, 2026-12-05).
    `owner()` is `0xd8cb95124fbc5611Ad834ac3efDff85048FA0724`, a 171-byte contract (Safe-proxy-sized), set by
    `finalOwner` EOA `0x8567…A912` in tx `0x75c7c2c2bff82d47735b429b162d5f00b99f588cbb5299a0dacf6f28ab146d0c`
    (block 47,503,841). The full 2.1M pre-mine was moved from the treasury EOA to EOA `0xD76D7E9BD2537B140183Ca34A08c25ba1AC0f598`

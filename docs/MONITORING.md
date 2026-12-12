@@ -8,10 +8,10 @@ Companion to `docs/PRIVILEGED-FUNCTIONS.md`. Response playbooks live in `docs/IN
 
 | Phase | Contracts | When |
 |---|---|---|
-| **Launch (DCDN-first)** | DreamCoin (DCDN) on Base (chain 8453), TimelockController, Gnosis Safe, any VestingWallet holding DCDN | **Must be live before DCDN launch** |
+| **Launch (STLT-first)** | DreamCoin (STLT) on Base (chain 8453), TimelockController, Gnosis Safe, any VestingWallet holding STLT | **Must be live before STLT launch** |
 | Later | CupidCoin, SparkCoin, ForgeCoin, GuardCoin, StakingVault, TokenEconomyRouter | Enable each section when that contract deploys |
 
-Known addresses: Base Sepolia DCDN v2 `0xc74708521D7c6155c0a79c7786D9faB47283341d` (staging monitors; v1 `0x0602…Bd66` retired 2026-12-07). Mainnet addresses: TBD — fill from `ignition/deployments/chain-8453/deployed_addresses.json` after deploy.
+Known addresses: Base Sepolia STLT v2 `0xc74708521D7c6155c0a79c7786D9faB47283341d` (staging monitors; v1 `0x0602…Bd66` retired 2026-12-07). Mainnet addresses: TBD — fill from `ignition/deployments/chain-8453/deployed_addresses.json` after deploy.
 
 ## How the hashes were produced
 
@@ -21,21 +21,21 @@ Signatures were parsed from the event declarations in `contracts/*.sol` and `nod
 node -e "const {id}=require('ethers');['Transfer(address,address,uint256)','OwnershipTransferred(address,address)'].forEach(s=>console.log(id(s),s))"
 ```
 
-DCDN unit conversion (18 decimals): 1 DCDN = `1e18` wei. 50,000 DCDN = `50000000000000000000000`; 189,000 = `189000000000000000000000`; 210,000 = `210000000000000000000000`.
+STLT unit conversion (18 decimals): 1 STLT = `1e18` wei. 50,000 STLT = `50000000000000000000000`; 189,000 = `189000000000000000000000`; 210,000 = `210000000000000000000000`.
 
 ---
 
-## 1. Large transfers — DCDN (LAUNCH)
+## 1. Large transfers — STLT (LAUNCH)
 
 `Transfer(address,address,uint256)` — topic0 `0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef`
 
 | Alert | Condition | Sev | Action |
 |---|---|---|---|
-| Whale transfer | `value >= 50,000 DCDN` (**PROPOSED — owner must approve**) | P2 | Identify parties; INCIDENT-RUNBOOK "Large transfer triage" |
-| Treasury / devFund outflow | `from ∈ {treasury, devFund, Safe, Timelock}` and `value > 0` | P2 (P1 if `>= 50,000 DCDN`, **PROPOSED**) | Confirm against approved Safe tx; else "Treasury compromise" |
-| Approaching max wallet | Post-tx `balanceOf(to) >= 189,000 DCDN` (90% of the 210,000 cap, **PROPOSED**) and `isExcludedFromLimits(to) == false` | P2 | Watchlist address |
-| At / over max wallet | Post-tx `balanceOf(to) >= 210,000 DCDN` and `to` **not** excluded | **P1** | Should be impossible for plain transfers (reverts "DreamCoin: exceeds max wallet"); reachable only via mint (`claimLockedRewards` skips the check) or an exclusion being removed from a holder. "Anti-whale bypass" |
-| Transfer into excluded address | `isExcludedFromLimits(to) == true` and `value >= 50,000 DCDN` (**PROPOSED**) | P2 | Excluded = treasury, devFund, minters, **and still the deployer EOA** (Sepolia `0xf574a2bae28c3906ec350619ac1bd08be88e04fe`) until cleared |
+| Whale transfer | `value >= 50,000 STLT` (**PROPOSED — owner must approve**) | P2 | Identify parties; INCIDENT-RUNBOOK "Large transfer triage" |
+| Treasury / devFund outflow | `from ∈ {treasury, devFund, Safe, Timelock}` and `value > 0` | P2 (P1 if `>= 50,000 STLT`, **PROPOSED**) | Confirm against approved Safe tx; else "Treasury compromise" |
+| Approaching max wallet | Post-tx `balanceOf(to) >= 189,000 STLT` (90% of the 210,000 cap, **PROPOSED**) and `isExcludedFromLimits(to) == false` | P2 | Watchlist address |
+| At / over max wallet | Post-tx `balanceOf(to) >= 210,000 STLT` and `to` **not** excluded | **P1** | Should be impossible for plain transfers (reverts "DreamCoin: exceeds max wallet"); reachable only via mint (`claimLockedRewards` skips the check) or an exclusion being removed from a holder. "Anti-whale bypass" |
+| Transfer into excluded address | `isExcludedFromLimits(to) == true` and `value >= 50,000 STLT` (**PROPOSED**) | P2 | Excluded = treasury, devFund, minters, **and still the deployer EOA** (Sepolia `0xf574a2bae28c3906ec350619ac1bd08be88e04fe`) until cleared |
 | Reverted max-wallet attempts | Failed tx with revert string `DreamCoin: exceeds max wallet`, `>= 5` in 10 min (**PROPOSED**) | P3 | Tenderly "failed transaction" alert; bot/sniper signal at launch |
 
 Balance-based rows need a post-tx `balanceOf` read → Tenderly Web3 Action or Defender Action attached to the Transfer monitor.
@@ -44,12 +44,12 @@ Balance-based rows need a post-tx `balanceOf` read → Tenderly Web3 Action or D
 
 ## 2. Owner / admin activity
 
-### 2a. Ownership (all contracts — DCDN at LAUNCH)
+### 2a. Ownership (all contracts — STLT at LAUNCH)
 
 | Event | Signature | topic0 | Sev | Action |
 |---|---|---|---|---|
 | OwnershipTransferred | `OwnershipTransferred(address,address)` | `0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0` | **P1** (any; `newOwner == 0x0` = renounce) | Verify new owner == Timelock/Safe; else "Admin key compromise" |
-| OwnershipTransferStarted (DCDN is Ownable2Step since DC-06; not the deployed Sepolia copy) | `OwnershipTransferStarted(address,address)` | `0x38d16b8cac22d99fc7c124b9cd0de2d3fa1faef420bfe791d8c362d765e22700` | **P1** | Verify pending owner before `acceptOwnership` |
+| OwnershipTransferStarted (STLT is Ownable2Step since DC-06; not the deployed Sepolia copy) | `OwnershipTransferStarted(address,address)` | `0x38d16b8cac22d99fc7c124b9cd0de2d3fa1faef420bfe791d8c362d765e22700` | **P1** | Verify pending owner before `acceptOwnership` |
 
 ### 2b. Admin events by contract
 
@@ -120,7 +120,7 @@ Action for all §2 P1s: confirm a matching approved Safe/Timelock proposal exist
 
 ## 3. Pause events (OZ `Pausable` — StakingVault, TokenEconomyRouter only)
 
-DCDN, CHRB, SCTL, SMLT, CSTV have **no** pause.
+STLT, CHRB, SCTL, SMLT, CSTV have **no** pause.
 
 | Event | Signature | topic0 | Sev | Action |
 |---|---|---|---|---|
@@ -151,21 +151,21 @@ Action: INCIDENT-RUNBOOK "Oracle failure / circuit breaker".
 
 ## 5. Supply changes
 
-### 5a. DCDN (LAUNCH)
+### 5a. STLT (LAUNCH)
 
-Mints happen only in the constructor (2,100,000 DCDN pre-mine to treasury) and `claimLockedRewards()`. Per `mine()` call with `miningPower <= 10000`, miner reward ≤ 49 DCDN pre-halving (98% of the 50 DCDN block reward) — anything larger means `miningPower > 10000`.
+Mints happen only in the constructor (2,100,000 STLT pre-mine to treasury) and `claimLockedRewards()`. Per `mine()` call with `miningPower <= 10000`, miner reward ≤ 49 STLT pre-halving (98% of the 50 STLT block reward) — anything larger means `miningPower > 10000`.
 
 | Event | Signature | topic0 | Condition | Sev |
 |---|---|---|---|---|
 | Mint | `Transfer(address,address,uint256)` | `0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef` | `from == 0x0` **without** a `RewardsClaimed` in the same tx | **P1** (should be impossible) |
-| Mint | same | same | `from == 0x0`, `value >= 10,000 DCDN` (**PROPOSED**) | P2 |
-| BlockMined | `BlockMined(address,uint256,uint256)` | `0xfa067c77ed46ee3b681f9953a2c5a911a1c9a609235a10948d6387ae03a2497e` | `amount > currentBlockReward × 0.98` (i.e. `> 49 DCDN` pre-halving) | **P1** |
+| Mint | same | same | `from == 0x0`, `value >= 10,000 STLT` (**PROPOSED**) | P2 |
+| BlockMined | `BlockMined(address,uint256,uint256)` | `0xfa067c77ed46ee3b681f9953a2c5a911a1c9a609235a10948d6387ae03a2497e` | `amount > currentBlockReward × 0.98` (i.e. `> 49 STLT` pre-halving) | **P1** |
 | BlockMined | same | same | `> 100` calls / hour (**PROPOSED**) — halving counts calls, not blocks | P2 |
-| RewardsLocked | `RewardsLocked(address,uint256,uint256)` | `0xb4603da56f779dc7d5a4cac192483dfd64ab453c0a4bb04c2b3964ca67d5a11d` | `amount >= 1,000 DCDN` (**PROPOSED**) — 30-day lock is the detection window; tranches cannot be clawed back | **P1** |
-| RewardsClaimed | `RewardsClaimed(address,uint256)` | `0xfc30cddea38e2bf4d6ea7d3f9ed3b6ad7f176419f4963bd81318067a4aee73fe` | `amount >= 10,000 DCDN` (**PROPOSED**) | P2 |
+| RewardsLocked | `RewardsLocked(address,uint256,uint256)` | `0xb4603da56f779dc7d5a4cac192483dfd64ab453c0a4bb04c2b3964ca67d5a11d` | `amount >= 1,000 STLT` (**PROPOSED**) — 30-day lock is the detection window; tranches cannot be clawed back | **P1** |
+| RewardsClaimed | `RewardsClaimed(address,uint256)` | `0xfc30cddea38e2bf4d6ea7d3f9ed3b6ad7f176419f4963bd81318067a4aee73fe` | `amount >= 10,000 STLT` (**PROPOSED**) | P2 |
 | HalvingOccurred | `HalvingOccurred(uint256,uint256)` | `0xde141711fef892cdaea55f1f6a85e241382fcefc69efdb496eff235992a18ed4` | any | P2 |
 | MintingRenounced | `MintingRenounced(address)` | `0xd5807edd20c8010ed67c4c3a417b1ae7c0e00178bc973020ff7b10b71722a543` | any | **P1** |
-| `pendingLockedRewards()` growth | poll (Defender Action / Tenderly Web3 Action) | `+ >= 5,000 DCDN` in 24 h (**PROPOSED**), or `remainingSupply()` drops `>= 1%` of `MAX_SUPPLY` (210,000 DCDN) in 24 h | **P1** |
+| `pendingLockedRewards()` growth | poll (Defender Action / Tenderly Web3 Action) | `+ >= 5,000 STLT` in 24 h (**PROPOSED**), or `remainingSupply()` drops `>= 1%` of `MAX_SUPPLY` (210,000 STLT) in 24 h | **P1** |
 | Burn tally | `Transfer` with `to == 0x0` / `totalBurned()` | dashboard only | P3 |
 
 Action: INCIDENT-RUNBOOK "Unexpected mint / compromised minter" (lever = `removeMinter` via Timelock; already-locked tranches remain claimable after 30 days).
@@ -184,7 +184,7 @@ Action: INCIDENT-RUNBOOK "Unexpected mint / compromised minter" (lever = `remove
 
 ---
 
-## 6. TimelockController (OZ v5.6.1) — LAUNCH (owns DCDN)
+## 6. TimelockController (OZ v5.6.1) — LAUNCH (owns STLT)
 
 Role hashes: `PROPOSER_ROLE` `0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1` · `EXECUTOR_ROLE` `0xd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63` · `CANCELLER_ROLE` `0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783` · `DEFAULT_ADMIN_ROLE` `0x00…00`.
 
@@ -207,11 +207,11 @@ Also watch the Safe itself (Safe UI/Tenderly Safe integration): owner/threshold 
 
 | Event | Signature | topic0 | Sev |
 |---|---|---|---|
-| ERC20Released | `ERC20Released(address,uint256)` | `0xc0e523490dd523c33b1878c9eb14ff46991e3f5b2cd33710918618f2a39cba1b` | P2 (DCDN wallets at LAUNCH); P3 others |
+| ERC20Released | `ERC20Released(address,uint256)` | `0xc0e523490dd523c33b1878c9eb14ff46991e3f5b2cd33710918618f2a39cba1b` | P2 (STLT wallets at LAUNCH); P3 others |
 | EtherReleased | `EtherReleased(uint256)` | `0xda9d4e5f101b8b9b1c5b76d0c5a9f7923571acfc02376aa076b75a8c080c956b` | P3 |
 | OwnershipTransferred on the wallet (= beneficiary change; VestingWallet is `Ownable` in OZ 5) | `OwnershipTransferred(address,address)` | `0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0` | **P1** |
 
-Also alert P2 on any DCDN `Transfer` *out* of a vesting wallet's beneficiary `>= 50,000 DCDN` (**PROPOSED**) — unlocked team tokens hitting the market. Vesting wallets holding > 210,000 DCDN must be in `isExcludedFromLimits` or funding transfers revert.
+Also alert P2 on any STLT `Transfer` *out* of a vesting wallet's beneficiary `>= 50,000 STLT` (**PROPOSED**) — unlocked team tokens hitting the market. Vesting wallets holding > 210,000 STLT must be in `isExcludedFromLimits` or funding transfers revert.
 
 ---
 
@@ -229,7 +229,7 @@ Also alert P2 on any DCDN `Transfer` *out* of a vesting wallet's beneficiary `>=
 | Compounds | `RewardCompounded(address,address,uint256)` `0xbd5e0a4393e9fb29cebf96b3a9934a294bb77885f13377306693fd508588c53c` | dashboard | P3 | — |
 | Rate / alloc changes | §2c selectors `0xb32534cf`, `0x96f852cf` | any | **P1** | Re-compute runway immediately |
 
-Note: if DCDN is staked, the vault receives 1% less than it credits (DCDN burns on recipient) — add a P2 invariant check `DCDN.balanceOf(vault) >= Σ pool.totalStaked + rewardReserves[DCDN]`.
+Note: if STLT is staked, the vault receives 1% less than it credits (STLT burns on recipient) — add a P2 invariant check `STLT.balanceOf(vault) >= Σ pool.totalStaked + rewardReserves[STLT]`.
 
 ---
 

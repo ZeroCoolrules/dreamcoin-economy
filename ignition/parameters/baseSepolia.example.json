@@ -1,5 +1,5 @@
 {
-  "Dreamcadian": {
+  "Stiletto": {
     "devFund": "0xREPLACE_ME",
     "treasury": "0xREPLACE_ME",
     "minter": "0xREPLACE_ME",
@@ -13,19 +13,19 @@
     "oracle": "0xREPLACE_ME",
     "finalOwner": "0xREPLACE_ME"
   },
-  "DreamcadianSecured": {
+  "StilettoSecured": {
     "devFund": "0xREPLACE_ME",
     "treasury": "0xREPLACE_ME_TREASURY_SAFE",
     "minter": "0xREPLACE_ME"
   },
-  "DreamcadianVesting": {
+  "StilettoVesting": {
     "finalOwner": "0xREPLACE_ME_SAFE",
     "vestingStart": 0,
     "treasuryBeneficiary": "0xREPLACE_ME",
     "teamBeneficiary": "0xREPLACE_ME",
     "advisorsBeneficiary": "0xREPLACE_ME"
   },
-  "DreamcadianTimelock": {
+  "StilettoTimelock": {
     "minDelay": 172800,
     "safe": "0xREPLACE_ME_SAFE_3_OF_5"
   }

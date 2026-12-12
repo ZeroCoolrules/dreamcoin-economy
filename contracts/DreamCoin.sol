@@ -127,7 +127,7 @@ contract DreamCoin is ERC20, ERC20Burnable, ERC20Permit, Ownable2Step, Reentranc
     constructor(
         address _devFund,
         address _treasury
-    ) ERC20("Dreamcadian", "DCDN") ERC20Permit("Dreamcadian") /* RENAME 2026-09-23: was "DreamCoin"/"DREAM" — name collided with existing tokens */ Ownable(msg.sender) {
+    ) ERC20("Stiletto", "STLT") ERC20Permit("Stiletto") /* RENAME 2026-12-12: was "Dreamcadian"/"DCDN" (2026-09-23: was "DreamCoin"/"DREAM") */ Ownable(msg.sender) {
         require(_devFund != address(0) && _treasury != address(0), "Zero address");
 
         devFund = _devFund;

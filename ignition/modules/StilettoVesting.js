@@ -1,12 +1,12 @@
-// Vesting for the DCDN pre-mine (see docs/ALLOCATION.md, all terms PROPOSED — owner must approve).
+// Vesting for the STLT pre-mine (see docs/ALLOCATION.md, all terms PROPOSED — owner must approve).
 //
-// Deploys DreamcadianVestingFactory (owned by the deployer during setup), creates one
-// cliff+linear DreamcadianVestingWallet per bucket, then hands the factory to `finalOwner`
+// Deploys StilettoVestingFactory (owned by the deployer during setup), creates one
+// cliff+linear StilettoVestingWallet per bucket, then hands the factory to `finalOwner`
 // (the Safe or the timelock) so only governance can add per-person grants later.
 //
 // Funding is NOT done here: the pre-mine sits in the treasury Safe, which Ignition cannot sign
-// for. After this module (and the DCDN limit exclusions in DreamcadianSecured.js) the Safe sends
-// plain DCDN transfers to the wallet addresses; scripts/vesting-funding-batch.js produces the
+// for. After this module (and the STLT limit exclusions in StilettoSecured.js) the Safe sends
+// plain STLT transfers to the wallet addresses; scripts/vesting-funding-batch.js produces the
 // Safe Transaction Builder batch for that.
 //
 // Default durations are the PROPOSED terms from docs/ALLOCATION.md (1 "month" = 365/12 days).
@@ -15,7 +15,7 @@ const { buildModule } = require("@nomicfoundation/hardhat-ignition/modules");
 const DAY = 24 * 60 * 60;
 const MONTH = Math.floor((365 * DAY) / 12);
 
-module.exports = buildModule("DreamcadianVesting", (m) => {
+module.exports = buildModule("StilettoVesting", (m) => {
   const finalOwner = m.getParameter("finalOwner");
   const vestingStart = m.getParameter("vestingStart"); // unix seconds — BLOCKED ON OWNER (TGE date)
 
@@ -32,7 +32,7 @@ module.exports = buildModule("DreamcadianVesting", (m) => {
   const advisorsCliff = m.getParameter("advisorsCliff", 6 * MONTH);
 
   const deployer = m.getAccount(0);
-  const factory = m.contract("DreamcadianVestingFactory", [deployer]);
+  const factory = m.contract("StilettoVestingFactory", [deployer]);
 
   const grants = [
     ["treasury", treasuryBeneficiary, treasuryDuration, treasuryCliff],
@@ -48,7 +48,7 @@ module.exports = buildModule("DreamcadianVesting", (m) => {
     });
     creations.push(call);
     const addr = m.readEventArgument(call, "VestingWalletCreated", "wallet", { id: `read_${label}` });
-    wallets[`${label}Vesting`] = m.contractAt("DreamcadianVestingWallet", addr, { id: `${label}Vesting` });
+    wallets[`${label}Vesting`] = m.contractAt("StilettoVestingWallet", addr, { id: `${label}Vesting` });
   }
 
   m.call(factory, "transferOwnership", [finalOwner], { id: "factory_handoff", after: creations });
