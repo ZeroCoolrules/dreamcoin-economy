@@ -381,6 +381,66 @@ describe("StakingVault", function () {
   // -----------------------------------------------------------------------
   // Happy path — normal end-to-end usage still works.
   // -----------------------------------------------------------------------
+  describe("SV-08 — fee-on-transfer stake/reward tokens are credited by amount received", function () {
+    async function fotFixture() {
+      const [owner, treasury, alice, bob] = await ethers.getSigners();
+      const Fot = await ethers.getContractFactory("StakingVaultFeeOnTransferERC20");
+      const token = await Fot.deploy();
+      const vault = await (await ethers.getContractFactory("StakingVault")).deploy(treasury.address);
+      const tAddr = await token.getAddress();
+      const vAddr = await vault.getAddress();
+      await vault.addPool(tAddr, 100);
+      await vault.addRewardToken(tAddr, ethers.parseUnits("0.01", 18));
+      for (const u of [owner, alice, bob]) {
+        await token.mint(u.address, ethers.parseUnits("100000", 18));
+        await token.connect(u).approve(vAddr, ethers.MaxUint256);
+      }
+      return { owner, treasury, alice, bob, token, vault, tAddr, vAddr };
+    }
+
+    async function owed(vault, tAddr) {
+      return (await vault.pools(tAddr)).totalStaked + (await vault.rewardReserves(tAddr));
+    }
+
+    it("stake credits 99% of the requested amount when the token burns 1%", async function () {
+      const { alice, vault, tAddr } = await loadFixture(fotFixture);
+      const amt = ethers.parseUnits("1000", 18);
+      await expect(vault.connect(alice).stake(tAddr, amt, 0, false))
+        .to.emit(vault, "Staked")
+        .withArgs(alice.address, tAddr, (amt * 99n) / 100n, 0, 10000);
+      const s = await vault.getUserStakes(tAddr, alice.address);
+      expect(s[0].amount).to.equal((amt * 99n) / 100n);
+      expect(await vault.getUserTotalStaked(tAddr, alice.address)).to.equal((amt * 99n) / 100n);
+      expect((await vault.pools(tAddr)).totalStaked).to.equal((amt * 99n) / 100n);
+    });
+
+    it("depositRewards reserves only what arrived", async function () {
+      const { owner, vault, tAddr } = await loadFixture(fotFixture);
+      const amt = ethers.parseUnits("500", 18);
+      await vault.connect(owner).depositRewards(tAddr, amt);
+      expect(await vault.rewardReserves(tAddr)).to.equal((amt * 99n) / 100n);
+    });
+
+    it("vault stays solvent through stake, claim and every unstake (the last staker gets paid)", async function () {
+      const { owner, alice, bob, token, vault, tAddr, vAddr } = await loadFixture(fotFixture);
+      await vault.connect(owner).depositRewards(tAddr, ethers.parseUnits("1000", 18));
+      await vault.connect(alice).stake(tAddr, ethers.parseUnits("1000", 18), 0, false);
+      await vault.connect(bob).stake(tAddr, ethers.parseUnits("2000", 18), 0, true);
+      expect(await token.balanceOf(vAddr)).to.be.gte(await owed(vault, tAddr));
+
+      await time.increase(3600);
+      await vault.connect(alice).claimRewards(tAddr, 0);
+      await vault.connect(bob).claimRewards(tAddr, 0); // auto-compound path
+      expect(await token.balanceOf(vAddr)).to.be.gte(await owed(vault, tAddr));
+
+      await time.increase(3600);
+      await vault.connect(alice).unstake(tAddr, 0);
+      await vault.connect(bob).unstake(tAddr, 0); // last one out must not revert
+      expect((await vault.pools(tAddr)).totalStaked).to.equal(0n);
+      expect(await token.balanceOf(vAddr)).to.be.gte(await vault.rewardReserves(tAddr));
+    });
+  });
+
   describe("Happy path", function () {
     it("stake -> accrue -> claim -> unstake works end to end with no lock (flexible tier)", async function () {
       const { vault, stakeToken, rewardA, rewardB, alice } = await loadFixture(deployFixture);
