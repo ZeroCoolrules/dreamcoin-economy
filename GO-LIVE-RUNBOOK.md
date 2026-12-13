@@ -8,10 +8,11 @@ becomes a public incident later.
 ## Rename — 2026-12-12: token is now Stiletto (STLT)
 
 Source, tests and modules renamed (see NAMES.md); 420 passing / 1 pending / 0 failing after the rename.
-**The Base Sepolia v2 token (`0xc747…341d`) still reports Dreamcadian / DCDN on-chain.** To get a testnet Stiletto:
+**Done 2026-12-13:** Stiletto v3 is live on Base Sepolia at `0x9348cA1F13446318409277171b0F32D3500635EB` (see docs/ADDRESSES.md). Steps:
 
 1. `DEPLOYER_KEY=… npx hardhat ignition deploy ignition/modules/Stiletto.js --network baseSepolia --parameters ignition/parameters/baseSepolia-v3.json --deployment-id stlt-v3-baseSepolia --verify`
-2. From the owner Safe (`0xd8cb…0724`), call `acceptOwnership()` on the new token (Ownable2Step).
+1b. Done: Base Account exempted, 2.1M pre-mine moved to it, deployer exemption removed.
+2. **Pending, owner:** from the owner Safe (`0xd8cb…0724`), call `acceptOwnership()` on the new token (Ownable2Step).
 3. Point the app (`ZeroCoolrules/STLT`, `config/DeploymentConfig.kt`) at the new address and deploy block, and update docs/ADDRESSES.md.
 
 ## Status update — 2026-12-05 (branch `bob/finish-dcdn`, details in docs/BOB-REPORT.md)

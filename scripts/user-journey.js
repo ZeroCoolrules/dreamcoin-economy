@@ -22,7 +22,7 @@ const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
 const E18 = 10n ** 18n;
 const LOCK = 30n * 24n * 3600n + 1n;
-const SEPOLIA_STLT = "0xc74708521D7c6155c0a79c7786D9faB47283341d"; // v2 (2026-12-07). v1 0x0602…Bd66 retired.
+const SEPOLIA_STLT = "0x9348cA1F13446318409277171b0F32D3500635EB"; // v3 Stiletto (2026-12-13). v2 0xc747…341d, v1 0x0602…Bd66 retired.
 const ROOT = path.join(__dirname, "..");
 const fmt = (w) => `${ethers.formatUnits(w, 18)} STLT`;
 const log = (...a) => console.log(...a);
