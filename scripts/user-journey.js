@@ -118,7 +118,7 @@ async function main() {
   if (held < owed) {
     findings.push(
       `StakingVault is insolvent for STLT from the first deposit: holds ${fmt(held)} but owes ${fmt(owed)} ` +
-        `(staked + reward reserve). STLT burns 1% on receipt but the vault credits the full amount (fee-on-transfer).`
+        `(staked + reward reserve). StakingVault must credit the amount received for fee-on-transfer tokens (SV-08).`
     );
   }
 

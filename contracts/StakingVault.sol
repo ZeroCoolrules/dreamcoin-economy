@@ -176,8 +176,12 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
         // Update pool rewards
         _updatePool(stakeToken);
 
-        // Transfer stake tokens
-        _safeTransferFrom(stakeToken, msg.sender, address(this), amount);
+        // Transfer stake tokens.
+        // FIX SV-08: credit what the vault actually received, not the requested `amount`. Fee-on-transfer
+        // tokens (STLT burns 1% of every transfer) deliver less than `amount`; crediting the full amount
+        // made the vault insolvent from the first stake (last unstakers could not be paid).
+        uint256 received = _pullTokens(stakeToken, msg.sender, amount);
+        amount = received;
 
         uint256 lockEnd = block.timestamp + tier.duration;
 
@@ -628,9 +632,10 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
     function depositRewards(address token, uint256 amount) external nonReentrant {
         require(rewardTokenIndex[token] != 0, "Not a reward token");
         require(amount > 0, "Zero amount");
-        _safeTransferFrom(token, msg.sender, address(this), amount);
-        rewardReserves[token] += amount;
-        emit RewardsDeposited(token, amount, rewardReserves[token]);
+        // FIX SV-08: reserve only what actually arrived (fee-on-transfer tokens deliver less).
+        uint256 received = _pullTokens(token, msg.sender, amount);
+        rewardReserves[token] += received;
+        emit RewardsDeposited(token, received, rewardReserves[token]);
     }
 
     function pause() external onlyOwner {
@@ -651,6 +656,27 @@ contract StakingVault is Ownable, ReentrancyGuard, Pausable {
             abi.encodeWithSignature("transfer(address,uint256)", to, amount)
         );
         require(success && (data.length == 0 || abi.decode(data, (bool))), "Transfer failed");
+    }
+
+    /**
+     * @dev FIX SV-08: pulls `amount` of `token` from `from` into the vault and returns the vault's
+     * actual balance increase, so fee-on-transfer / burn-on-transfer tokens are credited correctly.
+     * Callers are nonReentrant, so the before/after balance reads cannot be skewed by re-entry.
+     */
+    function _pullTokens(address token, address from, uint256 amount) internal returns (uint256 received) {
+        uint256 balanceBefore = _balanceOf(token);
+        _safeTransferFrom(token, from, address(this), amount);
+        received = _balanceOf(token) - balanceBefore;
+        require(received > 0, "Nothing received");
+    }
+
+    function _balanceOf(address token) internal view returns (uint256) {
+        // solhint-disable-next-line avoid-low-level-calls
+        (bool success, bytes memory data) = token.staticcall(
+            abi.encodeWithSignature("balanceOf(address)", address(this))
+        );
+        require(success && data.length >= 32, "balanceOf failed");
+        return abi.decode(data, (uint256));
     }
 
     function _safeTransferFrom(address token, address from, address to, uint256 amount) internal {
